@@ -8,10 +8,10 @@ export default function PhoneSync() {
   const [testResult, setTestResult] = useState(null);
 
   // Dynamically use current origin (works over HTTPS tunnel, Wi-Fi LAN IP, or localhost)
-  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-  const webhookUrl = typeof window !== 'undefined' 
-    ? `${window.location.origin}/api/expenses/webhook` 
-    : 'http://localhost:8000/api/expenses/webhook';
+  const webhookUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}/api/expenses/webhook`
+    : '/api/expenses/webhook';
+  const appUrl = typeof window !== 'undefined' ? window.location.origin : '';
 
   const sampleMessages = [
     {
@@ -253,17 +253,17 @@ export default function PhoneSync() {
             }}>
               <div>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#10b981', display: 'block' }}>
-                  📶 Wi-Fi LAN Direct (Never expires at home):
+                  📶 Current app URL (works on this network/deploy):
                 </span>
                 <span style={{ fontSize: '12px', color: 'var(--text-dark)', fontFamily: 'monospace' }}>
-                  http://192.168.29.178:5173
+                  {appUrl || 'Open from deployed URL'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText('http://192.168.29.178:5173');
-                  toast.success('Wi-Fi LAN URL copied! 📋');
+                  navigator.clipboard.writeText(appUrl || window.location.href);
+                  toast.success('App URL copied! 📋');
                 }}
                 style={{
                   padding: '6px 10px',
@@ -276,7 +276,7 @@ export default function PhoneSync() {
                   cursor: 'pointer'
                 }}
               >
-                Copy LAN
+                Copy URL
               </button>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

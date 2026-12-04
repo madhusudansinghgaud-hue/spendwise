@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 export default function SpendingAlertModal({
   isOpen,
@@ -10,16 +10,20 @@ export default function SpendingAlertModal({
   onCancel,
   loading = false
 }) {
-  if (!isOpen || !alertData) return null;
-
   const [activeOption, setActiveOption] = useState('category'); // 'category', 'buffer', 'reduce', 'proceed'
-  const [selectedSourceCatId, setSelectedSourceCatId] = useState(
-    alertData.eligible_transfer_categories?.[0]?.id || ''
-  );
-  const [transferAmount, setTransferAmount] = useState(
-    alertData.monthly_excess > 0 ? alertData.monthly_excess : alertData.daily_excess || 0
-  );
-  const [adjustedExpenseAmount, setAdjustedExpenseAmount] = useState(expensePayload?.amount || '');
+  const [selectedSourceCatId, setSelectedSourceCatId] = useState('');
+  const [transferAmount, setTransferAmount] = useState(0);
+  const [adjustedExpenseAmount, setAdjustedExpenseAmount] = useState('');
+
+  useEffect(() => {
+    if (!isOpen || !alertData) return;
+    setActiveOption('category');
+    setSelectedSourceCatId(alertData.eligible_transfer_categories?.[0]?.id || '');
+    setTransferAmount(alertData.monthly_excess > 0 ? alertData.monthly_excess : alertData.daily_excess || 0);
+    setAdjustedExpenseAmount(expensePayload?.amount || '');
+  }, [isOpen, alertData, expensePayload]);
+
+  if (!isOpen || !alertData) return null;
 
   const {
     category_name,
