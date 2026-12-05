@@ -10,5 +10,14 @@ services:
         value: 8000
       - key: ENVIRONMENT
         value: production
+      # IMPORTANT: Render free web services have ephemeral filesystem.
+      # SQLite on /app/data will be lost on redeploy/restart unless you use a paid persistent disk.
+      # For durable production data, use managed Postgres and set DATABASE_URL to that connection string.
       - key: DATABASE_URL
         value: sqlite:////app/data/spendwise.db
+      - key: ALLOWED_ORIGINS
+        value: https://spendwise-5pde.onrender.com
+      # Optional. Set it in the Render dashboard (Environment) and enter the same
+      # value in the app's Phone Sync screen so webhook calls are authenticated.
+      - key: SMS_WEBHOOK_SECRET
+        sync: false

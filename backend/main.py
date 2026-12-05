@@ -14,11 +14,20 @@ run_migrations()
 
 app = FastAPI(title="SpendWise API", version="2.0.0")
 
-# CORS for React frontend & mobile LAN/Cloud access
+# CORS: configure ALLOWED_ORIGINS as comma-separated origins for production.
+# Defaults to "*" for local/dev convenience; set explicit origins in deployment.
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "*").strip()
+if allowed_origins_env == "*" or not allowed_origins_env:
+    allowed_origins = ["*"]
+    allow_credentials = False
+else:
+    allowed_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
+    allow_credentials = os.getenv("CORS_ALLOW_CREDENTIALS", "false").lower() == "true"
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=allowed_origins,
+    allow_credentials=allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )

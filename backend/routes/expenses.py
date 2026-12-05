@@ -1,3 +1,5 @@
+import hashlib
+import os
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -584,17 +586,23 @@ def phone_sms_webhook(
     username: Optional[str] = Query(None),
     x_username: Optional[str] = Header(None, alias="X-Username"),
     x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
+    x_webhook_secret: Optional[str] = Header(None, alias="X-Webhook-Secret"),
     db: Session = Depends(get_db)
 ):
     """
     Webhook for Phone Automation (MacroDroid / Tasker / SMS Forwarder).
     Automatically saves transaction, checks quota, and returns smart alerts!
     """
+    expected_secret = os.getenv("SMS_WEBHOOK_SECRET", "").strip()
+    provided_secret = x_webhook_secret or str(payload.get("secret") or "").strip()
+    if expected_secret and provided_secret != expected_secret:
+        raise HTTPException(status_code=401, detail="Invalid webhook secret")
+
     sms_text = (
-        payload.get("sms") or 
-        payload.get("text") or 
-        payload.get("message") or 
-        payload.get("body") or 
+        payload.get("sms") or
+        payload.get("text") or
+        payload.get("message") or
+        payload.get("body") or
         payload.get("content") or ""
     )
     sender = payload.get("sender") or payload.get("from") or "Phone SMS"
@@ -602,29 +610,70 @@ def phone_sms_webhook(
     if not sms_text:
         raise HTTPException(status_code=400, detail="No SMS text provided in webhook payload")
 
-    # Resolve target user
+    # Resolve target user explicitly. Do NOT fall back to an arbitrary user.
     user = None
     target_uid = payload.get("user_id") or x_user_id
     target_uname = payload.get("username") or username or x_username
 
-    if target_uid:
-        user = db.query(models.User).filter(models.User.id == int(target_uid)).first()
+    if target_uid is not None:
+        try:
+            user = db.query(models.User).filter(models.User.id == int(target_uid)).first()
+        except (TypeError, ValueError):
+            user = None
     if not user and target_uname:
-        user = db.query(models.User).filter(models.User.username == target_uname.lower().strip()).first()
+        user = db.query(models.User).filter(models.User.username == str(target_uname).lower().strip()).first()
     if not user:
-        user = db.query(models.User).order_by(models.User.id.desc()).first()
+        raise HTTPException(status_code=400, detail="Unable to resolve user. Provide X-User-Id/X-Username or username/user_id.")
 
-    user_id = user.id if user else 1
+    user_id = user.id
 
     details = extract_sms_details(sms_text, db, user_id)
     if not details:
         return {"status": "ignored", "message": "SMS did not match a debit transaction"}
 
+    # Idempotency: avoid duplicate auto-expenses from webhook retries.
+    upi_ref = (details.get("upi_ref") or "").strip()
+    if upi_ref:
+        existing = db.query(models.Expense).filter(
+            models.Expense.user_id == user_id,
+            models.Expense.upi_ref == upi_ref
+        ).first()
+        if existing:
+            return {
+                "status": "duplicate",
+                "message": "Transaction already recorded (duplicate UPI ref)",
+                "expense_id": existing.id
+            }
+    else:
+        dedupe_hash = hashlib.sha256(f"{user_id}|{sender}|{sms_text}".encode("utf-8")).hexdigest()[:24]
+        existing = db.query(models.Expense).filter(
+            models.Expense.user_id == user_id,
+            models.Expense.source == "sms_auto",
+            models.Expense.notes.contains(dedupe_hash)
+        ).first()
+        if existing:
+            return {
+                "status": "duplicate",
+                "message": "Transaction already recorded (duplicate SMS payload)",
+                "expense_id": existing.id
+            }
+        details["_dedupe_hash"] = dedupe_hash
+
     cat_id = details["category_id"]
-    category = db.query(models.Category).filter(models.Category.id == cat_id).first()
+    category = db.query(models.Category).filter(
+        models.Category.id == cat_id,
+        models.Category.user_id == user_id
+    ).first()
     if not category:
         category = db.query(models.Category).filter(models.Category.user_id == user_id).first()
-        cat_id = category.id if category else 1
+        cat_id = category.id if category else None
+    if not cat_id:
+        raise HTTPException(status_code=400, detail="No category available for user")
+
+    dedupe_hash = details.get("_dedupe_hash")
+    notes = f"Original SMS: {sms_text[:120]}"
+    if dedupe_hash:
+        notes = f"{notes} | dedupe:{dedupe_hash}"
 
     db_expense = models.Expense(
         amount=details["amount"],
@@ -632,22 +681,25 @@ def phone_sms_webhook(
         merchant=details["merchant"] or sender,
         category_id=cat_id,
         source="sms_auto",
-        upi_ref=details["upi_ref"],
-        notes=f"Original SMS: {sms_text[:120]}",
+        upi_ref=upi_ref,
+        notes=notes,
         user_id=user_id
     )
     db.add(db_expense)
 
     if details["merchant"]:
+        merchant_norm = details["merchant"].strip().lower()
         mapping = db.query(models.MerchantMapping).filter(
-            models.MerchantMapping.merchant_name == details["merchant"].lower()
+            models.MerchantMapping.user_id == user_id,
+            models.MerchantMapping.merchant_name == merchant_norm
         ).first()
         if mapping:
             mapping.category_id = cat_id
             mapping.usage_count += 1
         else:
             db.add(models.MerchantMapping(
-                merchant_name=details["merchant"].lower(),
+                user_id=user_id,
+                merchant_name=merchant_norm,
                 category_id=cat_id
             ))
 

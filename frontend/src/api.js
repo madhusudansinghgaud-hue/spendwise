@@ -44,7 +44,11 @@ export const expensesApi = {
   delete: (id) => api.delete(`/api/expenses/${id}`),
   checkLimit: (data) => api.post('/api/expenses/check-limit', data),
   parseSms: (sms) => api.post('/api/expenses/parse-sms', { sms }),
-  webhook: (data) => api.post('/api/expenses/webhook', data)
+  webhook: (data, secret) => api.post(
+    '/api/expenses/webhook',
+    data,
+    secret ? { headers: { 'X-Webhook-Secret': secret } } : undefined
+  )
 };
 
 export const incomeApi = {

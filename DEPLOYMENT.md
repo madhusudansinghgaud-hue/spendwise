@@ -64,30 +64,21 @@ git push -u origin main
 1. Go to [render.com](https://render.com) → sign in with GitHub
 2. Click **New +** → **Blueprint**
 3. Select your `spendwise` repo
-4. Render reads `render.yaml` automatically and creates:
-   - A **Web Service** running the Docker container
-   - A **1 GB persistent disk** at `/app/data` for the SQLite database
-   - A `/api/health` healthcheck
-5. Click **Apply**
-6. Within 3–5 minutes, Render gives you a permanent link:
+4. Render reads `render.yaml` and creates a **Web Service** with `/api/health` healthcheck.
+5. Click **Apply**.
 
-   ```
-   https://spendwise-xxxx.onrender.com
-   ```
-
-> **This URL never changes, never expires, and works even when your PC is off.**
+> **Important (Render free tier):** the filesystem is ephemeral. SQLite files in `/app/data` can be lost on redeploy/restart/sleep wake. For durable production data, use managed Postgres (Render Postgres/Supabase/Neon) and set `DATABASE_URL` accordingly.
 
 ### Environment Variables (set in Render dashboard or render.yaml)
-| Variable        | Value                                | Purpose                     |
-|-----------------|--------------------------------------|-----------------------------|
-| `PORT`          | `8000`                               | Uvicorn listening port      |
-| `ENVIRONMENT`   | `production`                         | App mode flag               |
-| `DATABASE_URL`  | `sqlite:////app/data/spendwise.db`   | Points DB to the disk volume |
+| Variable | Example | Purpose |
+|---|---|---|
+| `PORT` | `8000` | Uvicorn listening port |
+| `ENVIRONMENT` | `production` | App mode flag |
+| `DATABASE_URL` | `sqlite:////app/data/spendwise.db` or `postgresql://...` | DB connection; use Postgres for durable cloud data |
+| `ALLOWED_ORIGINS` | `https://spendwise-5pde.onrender.com` | CORS allowlist (comma-separated for multiple origins) |
+| `SMS_WEBHOOK_SECRET` | generated secret | Required secret for `/api/expenses/webhook` when set |
 
-> To use PostgreSQL instead of SQLite (recommended for team use):
-> - Create a free Postgres on [Supabase](https://supabase.com) or [Neon](https://neon.tech)
-> - Set `DATABASE_URL=postgresql://user:pass@host/dbname` in Render's environment tab
-> - No other code changes needed — SQLAlchemy handles both
+> Webhook callers must send `X-Webhook-Secret: <secret>` (or `secret` in payload) and an explicit user (`X-User-Id`/`X-Username` or `user_id`/`username`). Duplicate SMS/UPI refs are ignored.
 
 ---
 

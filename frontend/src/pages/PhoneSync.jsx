@@ -6,6 +6,9 @@ export default function PhoneSync() {
   const [testSms, setTestSms] = useState('Sent Rs.180.00 from HDFC Bank to CHAI POINT via UPI Ref 429381923019 on 07-Oct-26');
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [webhookSecret, setWebhookSecret] = useState(
+    () => (typeof window !== 'undefined' ? localStorage.getItem('spendwise_webhook_secret') || '' : '')
+  );
 
   // Dynamically use current origin (works over HTTPS tunnel, Wi-Fi LAN IP, or localhost)
   const webhookUrl = typeof window !== 'undefined'
@@ -36,13 +39,15 @@ export default function PhoneSync() {
     if (!testSms) return;
     try {
       setTesting(true);
-      const res = await expensesApi.webhook({ sms: testSms, sender: 'Phone-Test' });
+      const res = await expensesApi.webhook({ sms: testSms, sender: 'Phone-Test' }, webhookSecret.trim());
       setTestResult(res.data);
       if (res.data.status === 'success') {
         toast.success(`🎉 Expense auto-recorded: ₹${res.data.expense.amount} for ${res.data.expense.category}!`);
         if (res.data.alert) {
           toast.error(`⚠️ Quota exceeded for ${res.data.alert.category}! Check alert modal.`, { duration: 5000 });
         }
+      } else if (res.data.status === 'duplicate') {
+        toast('This transaction was already recorded — duplicates are blocked. ✅');
       } else {
         toast('Message received but not recognized as a debit transaction.');
       }
@@ -123,6 +128,27 @@ export default function PhoneSync() {
             />
           </div>
 
+          <div className="form-group" style={{ marginTop: '14px' }}>
+            <label className="form-label">Webhook Secret (optional)</label>
+            <input
+              className="form-input"
+              type="password"
+              value={webhookSecret}
+              onChange={(e) => {
+                setWebhookSecret(e.target.value);
+                if (typeof window !== 'undefined') {
+                  localStorage.setItem('spendwise_webhook_secret', e.target.value);
+                }
+              }}
+              placeholder="Only needed if SMS_WEBHOOK_SECRET is set on the server"
+            />
+            {webhookSecret.trim() && (
+              <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px' }}>
+                Sent as the <code>X-Webhook-Secret</code> header. Add the same header to MacroDroid/Tasker.
+              </p>
+            )}
+          </div>
+
           <button 
             className="btn-pill-coral" 
             style={{ width: '100%', padding: '12px', marginTop: '10px' }}
@@ -185,7 +211,8 @@ export default function PhoneSync() {
                   Choose <strong>Actions → Applications → HTTP Request</strong>:
                   <br />• URL: <code>{webhookUrl}</code>
                   <br />• Method: <code>POST</code>
-                  <br />• Content Body: <code>{`{"sms": "[sms_body]", "sender": "[sms_number]"}`}</code>
+                  <br />• Content Body: <code>{`{"sms": "[sms_body]", "sender": "[sms_number]", "username": "your_username"}`}</code>
+                  <br />• Header: <code>X-Webhook-Secret: {webhookSecret.trim() || 'your_secret'}</code> (only if a secret is configured on the server)
                 </p>
               </div>
             </div>
@@ -215,12 +242,12 @@ export default function PhoneSync() {
                 fontSize: '12px',
                 wordBreak: 'break-all'
               }}>
-                {typeof window !== 'undefined' ? window.location.origin : 'https://buddy-listed-merry-mortality.trycloudflare.com'}
+                {typeof window !== 'undefined' ? window.location.origin : ''}
               </code>
               <button
                 type="button"
                 onClick={() => {
-                  const url = typeof window !== 'undefined' ? window.location.origin : 'https://buddy-listed-merry-mortality.trycloudflare.com';
+                  const url = typeof window !== 'undefined' ? window.location.origin : '';
                   navigator.clipboard.writeText(url);
                   toast.success('Mobile URL copied! 📋');
                 }}

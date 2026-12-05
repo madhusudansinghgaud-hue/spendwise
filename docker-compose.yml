@@ -13,6 +13,8 @@ services:
       - PORT=8000
       - ENVIRONMENT=production
       - DATABASE_URL=sqlite:////app/data/spendwise.db
+      - ALLOWED_ORIGINS=*
+      - SMS_WEBHOOK_SECRET=
     volumes:
       - spendwise_data:/app/data
 
