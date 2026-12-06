@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import os
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from sqlalchemy.orm import Session
@@ -594,8 +595,16 @@ def phone_sms_webhook(
     Automatically saves transaction, checks quota, and returns smart alerts!
     """
     expected_secret = os.getenv("SMS_WEBHOOK_SECRET", "").strip()
-    provided_secret = x_webhook_secret or str(payload.get("secret") or "").strip()
-    if expected_secret and provided_secret != expected_secret:
+    provided_secret = (x_webhook_secret or str(payload.get("secret") or "")).strip()
+    if not expected_secret:
+        # Without a secret the endpoint would let anyone inject expenses for
+        # any user, so refuse to run it in production.
+        if os.getenv("ENVIRONMENT", "").lower() == "production":
+            raise HTTPException(
+                status_code=503,
+                detail="SMS webhook is disabled until SMS_WEBHOOK_SECRET is configured",
+            )
+    elif not hmac.compare_digest(provided_secret, expected_secret):
         raise HTTPException(status_code=401, detail="Invalid webhook secret")
 
     sms_text = (

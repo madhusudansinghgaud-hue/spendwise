@@ -76,9 +76,14 @@ git push -u origin main
 | `ENVIRONMENT` | `production` | App mode flag |
 | `DATABASE_URL` | `sqlite:////app/data/spendwise.db` or `postgresql://...` | DB connection; use Postgres for durable cloud data |
 | `ALLOWED_ORIGINS` | `https://spendwise-5pde.onrender.com` | CORS allowlist (comma-separated for multiple origins) |
+| `SECRET_KEY` | generated secret | Signs session tokens. `render.yaml` generates one; set it yourself on other hosts. Changing it logs everyone out. |
 | `SMS_WEBHOOK_SECRET` | generated secret | Required secret for `/api/expenses/webhook` when set |
 
-> Webhook callers must send `X-Webhook-Secret: <secret>` (or `secret` in payload) and an explicit user (`X-User-Id`/`X-Username` or `user_id`/`username`). Duplicate SMS/UPI refs are ignored.
+> **Authentication:** users register/log in with a username and password; the API returns a signed bearer token that the frontend sends as `Authorization: Bearer <token>`. Identity headers (`X-User-Id` / `X-Username`) are **not** accepted on normal API routes. Passwords are stored as salted PBKDF2-SHA256 hashes. Set `SECRET_KEY` in production so tokens stay valid across restarts.
+
+> **Legacy accounts:** profiles created before password auth have no password and cannot log in. Either register a new workspace, or set a password from the backend folder with `python set_password.py <username> <new_password>`.
+
+> Webhook callers must send `X-Webhook-Secret: <secret>` (or `secret` in payload) and an explicit user (`user_id`/`username` or `X-User-Id`/`X-Username`). The webhook is disabled in production when `SMS_WEBHOOK_SECRET` is empty. Duplicate SMS/UPI refs are ignored.
 
 ---
 

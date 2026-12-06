@@ -1,13 +1,24 @@
-from fastapi import APIRouter, Depends, HTTPException
+import re
+
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime, date
+from datetime import date
 from database import get_db
+from security import (
+    create_access_token,
+    decode_token,
+    hash_password,
+    verify_password,
+)
 import models
 
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+USERNAME_RE = re.compile(r"^[a-z0-9_]{3,32}$")
+MIN_PASSWORD_LENGTH = 8
 
 
 class ProfileUpdate(BaseModel):
@@ -19,10 +30,14 @@ class ProfileUpdate(BaseModel):
     allocation_mode: Optional[str] = None
 
 
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
 
 class LoginRequest(BaseModel):
     username: str
-    password: Optional[str] = ""
+    password: str
 
 
 class RegisterRequest(BaseModel):
@@ -30,10 +45,39 @@ class RegisterRequest(BaseModel):
     display_name: str
     avatar: str = "👨‍💻"
     role_title: str = "Smart Budgeter"
-    password: Optional[str] = ""
+    password: str
 
 
-from fastapi import Header, Query
+def normalize_username(raw: str) -> str:
+    username = (raw or "").strip().lower()
+    if not USERNAME_RE.match(username):
+        raise HTTPException(
+            status_code=400,
+            detail="Username must be 3-32 characters using lowercase letters, numbers or underscores",
+        )
+    return username
+
+
+def validate_password(password: str) -> str:
+    if not password or len(password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Password must be at least {MIN_PASSWORD_LENGTH} characters",
+        )
+    return password
+
+
+def user_payload(user: models.User) -> dict:
+    return {
+        "id": user.id,
+        "username": user.username,
+        "display_name": user.display_name,
+        "avatar": user.avatar,
+        "role_title": user.role_title,
+        "theme": user.theme or "dark",
+        "monthly_income": user.monthly_income or 50000.0,
+        "allocation_mode": user.allocation_mode or "auto",
+    }
 
 def ensure_user_seeded(user: models.User, db: Session):
     cat_count = db.query(models.Category).filter(models.Category.user_id == user.id).count()
@@ -69,38 +113,43 @@ def ensure_user_seeded(user: models.User, db: Session):
         db.commit()
 
 
-def get_or_create_default_user(db: Session) -> models.User:
-    user = db.query(models.User).first()
-    if not user:
-        user = models.User(
-            username="hunter",
-            display_name="Hunter",
-            avatar="👨‍💻",
-            role_title="Smart Budgeter",
-            theme="dark"
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-    ensure_user_seeded(user, db)
-    return user
-
-
 def get_current_user(
-    x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
-    x_username: Optional[str] = Header(None, alias="X-Username"),
-    username: Optional[str] = Query(None),
+    authorization: Optional[str] = Header(None, alias="Authorization"),
     db: Session = Depends(get_db)
 ) -> models.User:
-    user = None
-    if x_user_id:
-        user = db.query(models.User).filter(models.User.id == x_user_id).first()
-    if not user and x_username:
-        user = db.query(models.User).filter(models.User.username == x_username.lower().strip()).first()
-    if not user and username:
-        user = db.query(models.User).filter(models.User.username == username.lower().strip()).first()
+    """Resolve the authenticated user from a Bearer token.
+
+    Header-based identity (``X-User-Id`` / ``X-Username``) is deliberately no
+    longer accepted: those headers can be forged by any client.
+    """
+    token = ""
+    if authorization:
+        scheme, _, value = authorization.partition(" ")
+        if scheme.lower() == "bearer":
+            token = value.strip()
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    payload = decode_token(token)
+    if not payload:
+        raise HTTPException(
+            status_code=401,
+            detail="Session expired or invalid. Please log in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user = db.query(models.User).filter(models.User.id == payload.get("sub")).first()
     if not user:
-        user = get_or_create_default_user(db)
+        raise HTTPException(
+            status_code=401,
+            detail="Account no longer exists",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     ensure_user_seeded(user, db)
     return user
@@ -108,28 +157,15 @@ def get_current_user(
 
 @router.get("/profile")
 def get_profile(user: models.User = Depends(get_current_user)):
-    return {
-        "id": user.id,
-        "username": user.username,
-        "display_name": user.display_name,
-        "avatar": user.avatar,
-        "role_title": user.role_title,
-        "theme": user.theme or "dark",
-        "monthly_income": user.monthly_income or 50000.0,
-        "allocation_mode": user.allocation_mode or "auto"
-    }
+    return user_payload(user)
 
 
 @router.put("/profile")
-def update_profile(payload: ProfileUpdate, username: Optional[str] = None, db: Session = Depends(get_db)):
-    if username:
-        user = db.query(models.User).filter(models.User.username == username.lower()).first()
-    else:
-        user = get_or_create_default_user(db)
-
-    if not user:
-        user = get_or_create_default_user(db)
-
+def update_profile(
+    payload: ProfileUpdate,
+    user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     for field, value in payload.model_dump(exclude_unset=True).items():
         if value is not None:
             setattr(user, field, value)
@@ -148,61 +184,55 @@ def update_profile(payload: ProfileUpdate, username: Optional[str] = None, db: S
 
     return {
         "message": "Profile updated successfully!",
-        "user": {
-            "id": user.id,
-            "username": user.username,
-            "display_name": user.display_name,
-            "avatar": user.avatar,
-            "role_title": user.role_title,
-            "theme": user.theme,
-            "monthly_income": user.monthly_income,
-            "allocation_mode": user.allocation_mode
-        }
+        "user": user_payload(user)
     }
 
+
+@router.post("/change-password")
+def change_password(
+    payload: PasswordChange,
+    user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    user.password_hash = hash_password(validate_password(payload.new_password))
+    db.commit()
+    return {"message": "Password updated"}
 
 
 @router.post("/login")
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    username = payload.username.strip().lower()
-    if not username:
-        raise HTTPException(status_code=400, detail="Username is required")
-
+    username = (payload.username or "").strip().lower()
     user = db.query(models.User).filter(models.User.username == username).first()
-    if not user:
-        user = models.User(
-            username=username,
-            display_name=payload.username.strip().capitalize(),
-            avatar="🚀",
-            role_title="Smart Budgeter",
-            theme="dark"
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+
+    # Same generic error for unknown user, missing password and wrong password
+    # so the endpoint cannot be used to enumerate accounts.
+    if not user or not user.password_hash or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+
+    ensure_user_seeded(user, db)
 
     return {
         "message": f"Welcome, {user.display_name}!",
-        "user": {
-            "id": user.id,
-            "username": user.username,
-            "display_name": user.display_name,
-            "avatar": user.avatar,
-            "role_title": user.role_title,
-            "theme": user.theme or "dark"
-        }
+        "access_token": create_access_token(user.id, user.username),
+        "token_type": "bearer",
+        "user": user_payload(user),
     }
 
 
 @router.post("/register")
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    username = payload.username.strip().lower()
+    username = normalize_username(payload.username)
+    validate_password(payload.password)
+
     existing = db.query(models.User).filter(models.User.username == username).first()
     if existing:
         raise HTTPException(status_code=400, detail="Username already exists")
 
     new_user = models.User(
         username=username,
+        password_hash=hash_password(payload.password),
         display_name=payload.display_name or username.capitalize(),
         avatar=payload.avatar or "👨‍💻",
         role_title=payload.role_title or "Smart Budgeter",
@@ -211,17 +241,13 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+    ensure_user_seeded(new_user, db)
 
     return {
         "message": "User registered successfully!",
-        "user": {
-            "id": new_user.id,
-            "username": new_user.username,
-            "display_name": new_user.display_name,
-            "avatar": new_user.avatar,
-            "role_title": new_user.role_title,
-            "theme": new_user.theme
-        }
+        "access_token": create_access_token(new_user.id, new_user.username),
+        "token_type": "bearer",
+        "user": user_payload(new_user),
     }
 
 
@@ -241,6 +267,7 @@ class CategoryInput(BaseModel):
 
 class OnboardingRequest(BaseModel):
     username: str
+    password: str
     display_name: str
     avatar: str = "👨‍💻"
     role_title: str = "Smart Budgeter"
@@ -263,32 +290,29 @@ class IncomeUpdateRequest(BaseModel):
 
 @router.post("/onboard")
 def onboard(payload: OnboardingRequest, db: Session = Depends(get_db)):
-    username = payload.username.strip().lower()
-    if not username:
-        raise HTTPException(status_code=400, detail="Username is required")
+    username = normalize_username(payload.username)
+    validate_password(payload.password)
 
     existing = db.query(models.User).filter(models.User.username == username).first()
     if existing:
-        user = existing
-        user.display_name = payload.display_name or username.capitalize()
-        user.avatar = payload.avatar
-        user.role_title = payload.role_title
-        user.theme = payload.theme
-        user.monthly_income = payload.monthly_income
-        user.allocation_mode = payload.allocation_mode
-    else:
-        user = models.User(
-            username=username,
-            display_name=payload.display_name or username.capitalize(),
-            avatar=payload.avatar or "👨‍💻",
-            role_title=payload.role_title or "Smart Budgeter",
-            theme=payload.theme or "dark",
-            monthly_income=payload.monthly_income,
-            allocation_mode=payload.allocation_mode
+        raise HTTPException(
+            status_code=400,
+            detail="That username is already taken. Log in instead.",
         )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+
+    user = models.User(
+        username=username,
+        password_hash=hash_password(payload.password),
+        display_name=payload.display_name or username.capitalize(),
+        avatar=payload.avatar or "👨‍💻",
+        role_title=payload.role_title or "Smart Budgeter",
+        theme=payload.theme or "dark",
+        monthly_income=payload.monthly_income,
+        allocation_mode=payload.allocation_mode
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
 
     # 1. Clean previous categories and budgets for this user if re-onboarding
     db.query(models.Category).filter(models.Category.user_id == user.id).delete()
@@ -374,17 +398,10 @@ def onboard(payload: OnboardingRequest, db: Session = Depends(get_db)):
     db.refresh(user)
 
     return {
-        "message": f"Welcome aboard, {user.display_name}! Your intelligent budget is ready 🚀",
-        "user": {
-            "id": user.id,
-            "username": user.username,
-            "display_name": user.display_name,
-            "avatar": user.avatar,
-            "role_title": user.role_title,
-            "theme": user.theme or "dark",
-            "monthly_income": user.monthly_income,
-            "allocation_mode": user.allocation_mode
-        },
+        "message": f"Welcome aboard, {user.display_name}! Your intelligent budget is ready.",
+        "access_token": create_access_token(user.id, user.username),
+        "token_type": "bearer",
+        "user": user_payload(user),
         "budget_summary": alloc_res
     }
 
@@ -476,22 +493,3 @@ def update_user_income(
         "allocation_mode": user.allocation_mode,
         "budget_summary": alloc_res
     }
-
-@router.get("/users")
-def list_users(db: Session = Depends(get_db)):
-    users = db.query(models.User).all()
-    if not users:
-        get_or_create_default_user(db)
-        users = db.query(models.User).all()
-
-    return [
-        {
-            "id": u.id,
-            "username": u.username,
-            "display_name": u.display_name,
-            "avatar": u.avatar,
-            "role_title": u.role_title,
-            "theme": u.theme or "dark"
-        }
-        for u in users
-    ]

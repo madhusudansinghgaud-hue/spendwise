@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { expensesApi } from '../api';
+import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
 export default function PhoneSync() {
+  const { user } = useAuth();
   const [testSms, setTestSms] = useState('Sent Rs.180.00 from HDFC Bank to CHAI POINT via UPI Ref 429381923019 on 07-Oct-26');
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
@@ -39,7 +41,10 @@ export default function PhoneSync() {
     if (!testSms) return;
     try {
       setTesting(true);
-      const res = await expensesApi.webhook({ sms: testSms, sender: 'Phone-Test' }, webhookSecret.trim());
+      const res = await expensesApi.webhook(
+        { sms: testSms, sender: 'Phone-Test', user_id: user?.id, username: user?.username },
+        webhookSecret.trim()
+      );
       setTestResult(res.data);
       if (res.data.status === 'success') {
         toast.success(`Expense recorded: ₹${res.data.expense.amount} for ${res.data.expense.category}`);

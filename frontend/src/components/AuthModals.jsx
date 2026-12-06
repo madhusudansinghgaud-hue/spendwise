@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { AVATAR_OPTIONS } from '../constants';
-import { authApi } from '../api';
 import toast from 'react-hot-toast';
 
 export function ProfileModal() {
-  const { user, theme, toggleTheme, updateProfile, showProfileModal, setShowProfileModal, setShowLoginModal } = useAuth();
+  const { user, theme, toggleTheme, updateProfile, changePassword, showProfileModal, setShowProfileModal, setShowLoginModal } = useAuth();
   
   const [displayName, setDisplayName] = useState('');
   const [roleTitle, setRoleTitle] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('👨‍💻');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -29,6 +31,27 @@ export function ProfileModal() {
       role_title: roleTitle.trim(),
       avatar: selectedAvatar
     });
+  };
+
+  const handlePasswordChange = async () => {
+    if (!currentPassword || !newPassword) {
+      toast.error('Enter your current and new password');
+      return;
+    }
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      const ok = await changePassword(currentPassword, newPassword);
+      if (ok) {
+        setCurrentPassword('');
+        setNewPassword('');
+      }
+    } finally {
+      setPasswordBusy(false);
+    }
   };
 
   return (
@@ -114,6 +137,36 @@ export function ProfileModal() {
             </div>
           </div>
 
+          <div className="form-group" style={{ borderTop: '1px solid var(--hairline)', paddingTop: '14px' }}>
+            <label className="form-label">Change password</label>
+            <input
+              type="password"
+              className="form-input"
+              placeholder="Current password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+            <input
+              type="password"
+              className="form-input"
+              style={{ marginTop: '8px' }}
+              placeholder="New password (min 8 characters)"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ marginTop: '10px' }}
+              onClick={handlePasswordChange}
+              disabled={passwordBusy}
+            >
+              {passwordBusy ? 'Updating…' : 'Update password'}
+            </button>
+          </div>
+
           {/* Actions */}
           <div className="modal-actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <button
@@ -143,67 +196,56 @@ export function ProfileModal() {
 }
 
 export function LoginModal() {
-  const { loginUser, showLoginModal, setShowLoginModal, setShowProfileModal } = useAuth();
+  const { loginUser, showLoginModal, setShowLoginModal } = useAuth();
   const [usernameInput, setUsernameInput] = useState('');
-  const [availableUsers, setAvailableUsers] = useState([]);
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
-  const [regName, setRegName] = useState('');
-  const [regAvatar, setRegAvatar] = useState('🚀');
-
-  useEffect(() => {
-    if (showLoginModal) {
-      authApi.getUsers().then(res => setAvailableUsers(res.data)).catch(() => {});
-    }
-  }, [showLoginModal]);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [busy, setBusy] = useState(false);
 
   if (!showLoginModal) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!usernameInput.trim()) return toast.error('Username is required');
-    loginUser(usernameInput.trim());
+    if (!passwordInput) return toast.error('Password is required');
+    setBusy(true);
+    try {
+      await loginUser(usernameInput, passwordInput);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="modal-overlay" onClick={() => setShowLoginModal(false)}>
       <div className="modal-card profile-modal-card" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 style={{ margin: 0 }}>{isRegisterMode ? 'New profile' : 'Log in'}</h3>
+          <h3 style={{ margin: 0 }}>Log in</h3>
           <button className="modal-close-btn" onClick={() => setShowLoginModal(false)}>✕</button>
         </div>
 
-        {/* Quick Switch from Existing Profiles */}
-        {!isRegisterMode && availableUsers.length > 0 && (
-          <div className="existing-users-box">
-            <span className="form-helper" style={{ marginBottom: '8px' }}>Select an existing profile:</span>
-            <div className="existing-users-chips">
-              {availableUsers.map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  className="user-quick-chip"
-                  onClick={() => loginUser(u.username)}
-                >
-                  <span>{u.avatar}</span>
-                  <strong>{u.display_name}</strong>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         <form onSubmit={handleSubmit} style={{ marginTop: '16px' }}>
           <div className="form-group">
-            <label className="form-label">Username / Nickname</label>
+            <label className="form-label">Username</label>
             <input
               type="text"
               className="form-input"
+              autoComplete="username"
               value={usernameInput}
               onChange={(e) => setUsernameInput(e.target.value)}
-              placeholder="e.g. ghulam, alex, hunter..."
               required
             />
-            <span className="form-helper">Enter any nickname to login or create a personalized profile.</span>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Password</label>
+            <input
+              type="password"
+              className="form-input"
+              autoComplete="current-password"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              required
+            />
           </div>
 
           <div className="modal-actions" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: '20px' }}>
@@ -214,8 +256,8 @@ export function LoginModal() {
             >
               Cancel
             </button>
-            <button type="submit" className="btn-pill-coral">
-              Enter SpendWise
+            <button type="submit" className="btn-pill-coral" disabled={busy}>
+              {busy ? 'Logging in…' : 'Log in'}
             </button>
           </div>
         </form>

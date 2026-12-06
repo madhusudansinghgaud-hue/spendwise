@@ -2,9 +2,10 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from database import engine, Base, run_migrations
 from routes import categories, expenses, dashboard, investments, buffer, auth, income, savings, analysis
+from security import using_default_secret
 import models
 
 # Create database tables and migrate missing columns
@@ -75,7 +76,7 @@ if frontend_dist_path:
     async def serve_spa(full_path: str):
         # Don't hijack API routes
         if full_path.startswith("api/") or full_path == "docs" or full_path == "openapi.json":
-            return {"detail": "Not Found"}
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
         file_path = os.path.join(frontend_dist_path, full_path)
         if os.path.exists(file_path) and os.path.isfile(file_path):
             return FileResponse(file_path)
@@ -89,6 +90,15 @@ else:
 @app.on_event("startup")
 def seed_default_data():
     """Seed default categories & buffer fund on first run"""
+    if using_default_secret():
+        if os.getenv("ENVIRONMENT", "").lower() == "production":
+            print(
+                "[SECURITY WARNING] SECRET_KEY is not set. Using a random per-process "
+                "key, so sessions end on restart. Set SECRET_KEY in the environment."
+            )
+        else:
+            print("[auth] Using development SECRET_KEY fallback (set SECRET_KEY for production).")
+
     from database import SessionLocal
     db = SessionLocal()
     try:

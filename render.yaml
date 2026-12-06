@@ -17,6 +17,10 @@ services:
         value: sqlite:////app/data/spendwise.db
       - key: ALLOWED_ORIGINS
         value: https://spendwise-5pde.onrender.com
+      # Signs session tokens. Render generates a strong value once and keeps it.
+      # Set this manually when running elsewhere.
+      - key: SECRET_KEY
+        generateValue: true
       # Optional. Set it in the Render dashboard (Environment) and enter the same
       # value in the app's Phone Sync screen so webhook calls are authenticated.
       - key: SMS_WEBHOOK_SECRET

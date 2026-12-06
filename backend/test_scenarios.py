@@ -1,16 +1,17 @@
 import urllib.request
 import json
 import sys
+import time
 
 # Ensure UTF-8 output on Windows console
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 BASE_URL = "http://localhost:8000"
+TEST_USER = f"scenario_qa_{int(time.time())}"
+TEST_PASSWORD = "qa-password-123"
 HEADERS = {
-    "Content-Type": "application/json",
-    "X-Username": "test_user_qa",
-    "X-User-Id": "99"
+    "Content-Type": "application/json"
 }
 
 def request(method, path, body=None):
@@ -30,6 +31,15 @@ def run_tests():
     status, res = request("GET", "/api/health")
     assert status == 200, f"Health check failed: {res}"
     print("[PASS] [0/14] Health check passed")
+
+    # Authenticate; all data endpoints require a bearer token.
+    status, reg = request("POST", "/api/auth/register", {
+        "username": TEST_USER,
+        "password": TEST_PASSWORD,
+        "display_name": "Scenario Tester"
+    })
+    assert status == 200, f"Registration failed: {reg}"
+    HEADERS["Authorization"] = f"Bearer {reg['access_token']}"
 
     # Clean up prior test runs
     status, old_exps = request("GET", "/api/expenses")

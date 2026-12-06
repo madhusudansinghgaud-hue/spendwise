@@ -23,15 +23,16 @@ Covers all 17 scenarios specified in prompt Section 8:
 import urllib.request
 import json
 import sys
+import time
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 BASE_URL = "http://127.0.0.1:8000"
-TEST_USER = "budget_qa_tester"
+TEST_USER = f"budget_qa_{int(time.time())}"
+TEST_PASSWORD = "qa-password-123"
 HEADERS = {
-    "Content-Type": "application/json",
-    "X-Username": TEST_USER
+    "Content-Type": "application/json"
 }
 
 def req(method, path, body=None):
@@ -53,6 +54,23 @@ def run_all_tests():
     print("RUNNING 17 CRITICAL SCENARIO TESTS")
     print("=" * 60)
 
+    # Authenticate first; every API call now requires a bearer token.
+    status, auth_res = req("POST", "/api/auth/onboard", {
+        "username": TEST_USER,
+        "password": TEST_PASSWORD,
+        "display_name": "QA Tester",
+        "monthly_income": 10000.0,
+        "categories": [
+            {"name": "Groceries", "icon": "🛒", "is_essential": True, "priority": 1},
+            {"name": "Fuel & Transportation", "icon": "🚗", "is_essential": True, "priority": 1},
+            {"name": "Utilities & Mobile", "icon": "💡", "is_essential": True, "priority": 2},
+            {"name": "Personal Expenses", "icon": "🛍️", "is_essential": False, "priority": 6}
+        ]
+    })
+    assert status == 200, f"Onboarding failed: {auth_res}"
+    HEADERS["Authorization"] = f"Bearer {auth_res['access_token']}"
+    onboard_res = auth_res
+
     # Clean previous run data for test user if any
     status, old_exps = req("GET", "/api/expenses/?limit=200")
     if status == 200 and isinstance(old_exps, list):
@@ -63,31 +81,7 @@ def run_all_tests():
         for inv in old_invs.get("items", []):
             req("DELETE", f"/api/investments/entries/{inv['id']}")
 
-    req("POST", "/api/auth/onboard", {
-        "username": TEST_USER,
-        "display_name": "QA Tester",
-        "monthly_income": 10000.0,
-        "categories": [
-            {"name": "Groceries", "icon": "🛒", "is_essential": True, "priority": 1},
-            {"name": "Fuel & Transportation", "icon": "🚗", "is_essential": True, "priority": 1},
-            {"name": "Utilities & Mobile", "icon": "💡", "is_essential": True, "priority": 2},
-            {"name": "Personal Expenses", "icon": "🛍️", "is_essential": False, "priority": 6}
-        ]
-    })
-
     # SCENARIOS 1, 2, 3: New user enters salary ₹10,000, selects categories, budget <= ₹10,000
-    status, onboard_res = req("POST", "/api/auth/onboard", {
-        "username": TEST_USER,
-        "display_name": "QA Tester",
-        "monthly_income": 10000.0,
-        "categories": [
-            {"name": "Groceries", "icon": "🛒", "is_essential": True, "priority": 1},
-            {"name": "Fuel & Transportation", "icon": "🚗", "is_essential": True, "priority": 1},
-            {"name": "Utilities & Mobile", "icon": "💡", "is_essential": True, "priority": 2},
-            {"name": "Personal Expenses", "icon": "🛍️", "is_essential": False, "priority": 6}
-        ]
-    })
-    assert status == 200, f"Onboarding failed: {onboard_res}"
     summary = onboard_res["budget_summary"]
     assert summary["monthly_income"] == 10000.0
     assert summary["total_planned_with_goals"] <= 10000.0, f"Budget exceeded 10k: {summary['total_planned_with_goals']}"

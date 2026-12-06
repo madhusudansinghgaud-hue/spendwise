@@ -1,8 +1,17 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authApi } from '../api';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { authApi, TOKEN_KEY } from '../api';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
+
+const PROFILE_KEY = 'spendwise_user_profile';
+const USERNAME_KEY = 'spendwise_user';
+
+function clearSessionStorage() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USERNAME_KEY);
+  localStorage.removeItem(PROFILE_KEY);
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -11,68 +20,77 @@ export function AuthProvider({ children }) {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
-  // Initialize from localStorage
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('spendwise_theme') || 'dark';
-    setTheme(savedTheme);
-    document.documentElement.setAttribute('data-theme', savedTheme);
-
-    const savedProfile = localStorage.getItem('spendwise_user_profile');
-    const savedUsername = localStorage.getItem('spendwise_user');
-
-    if (savedProfile) {
-      try {
-        const parsed = JSON.parse(savedProfile);
-        setUser(parsed);
-        if (parsed.theme) {
-          setTheme(parsed.theme);
-          document.documentElement.setAttribute('data-theme', parsed.theme);
-        }
-        setLoading(false);
-        // Background refresh profile from backend
-        fetchProfile(parsed.username);
-        return;
-      } catch (_) {}
-    }
-
-    if (savedUsername) {
-      fetchProfile(savedUsername);
-    } else {
-      setLoading(false);
-    }
+  const applyTheme = useCallback((nextTheme) => {
+    if (!nextTheme) return;
+    setTheme(nextTheme);
+    localStorage.setItem('spendwise_theme', nextTheme);
+    document.documentElement.setAttribute('data-theme', nextTheme);
   }, []);
 
-  const fetchProfile = async (username) => {
+  const persistSession = useCallback((loggedUser, token) => {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USERNAME_KEY, loggedUser.username);
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(loggedUser));
+    setUser(loggedUser);
+    if (loggedUser.theme) applyTheme(loggedUser.theme);
+  }, [applyTheme]);
+
+  const fetchProfile = useCallback(async () => {
     try {
-      const res = await authApi.getProfile(username);
-      setUser(res.data);
-      localStorage.setItem('spendwise_user', res.data.username);
-      localStorage.setItem('spendwise_user_profile', JSON.stringify(res.data));
-      if (res.data.theme) {
-        setTheme(res.data.theme);
-        document.documentElement.setAttribute('data-theme', res.data.theme);
-      }
+      const res = await authApi.getProfile();
+      const profile = res.data;
+      localStorage.setItem(USERNAME_KEY, profile.username);
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      setUser(profile);
+      if (profile.theme) applyTheme(profile.theme);
     } catch (err) {
-      console.error(err);
-      // If fetching fails, clear stale session
-      localStorage.removeItem('spendwise_user');
-      localStorage.removeItem('spendwise_user_profile');
+      if (err.response?.status !== 401) {
+        console.error(err);
+      }
+      clearSessionStorage();
       setUser(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [applyTheme]);
+
+  // Restore theme and validate any saved session token on boot.
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('spendwise_theme') || 'dark';
+    applyTheme(savedTheme);
+
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) {
+      fetchProfile();
+    } else {
+      // Drop identity data from the old header-based scheme.
+      localStorage.removeItem(USERNAME_KEY);
+      localStorage.removeItem(PROFILE_KEY);
+      setLoading(false);
+    }
+  }, [applyTheme, fetchProfile]);
+
+  // A 401 from any request means the token is gone or expired.
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser((current) => {
+        if (current) toast.error('Session expired. Please log in again.');
+        return null;
+      });
+      setShowProfileModal(false);
+      setShowLoginModal(false);
+    };
+    window.addEventListener('spendwise:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('spendwise:unauthorized', handleUnauthorized);
+  }, []);
 
   const toggleTheme = async () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(newTheme);
-    localStorage.setItem('spendwise_theme', newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
+    applyTheme(newTheme);
 
-    // Save to backend if user exists
-    if (user?.username) {
+    if (user) {
       try {
-        await authApi.updateProfile({ theme: newTheme }, user.username);
+        await authApi.updateProfile({ theme: newTheme });
       } catch (_) {}
     }
   };
@@ -80,63 +98,59 @@ export function AuthProvider({ children }) {
   const updateProfile = async (data) => {
     if (!user) return;
     try {
-      const res = await authApi.updateProfile(data, user.username);
+      const res = await authApi.updateProfile(data);
       const updated = res.data.user;
+      localStorage.setItem(USERNAME_KEY, updated.username);
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(updated));
       setUser(updated);
-      localStorage.setItem('spendwise_user', updated.username);
-      localStorage.setItem('spendwise_user_profile', JSON.stringify(updated));
-      if (data.theme) {
-        setTheme(data.theme);
-        localStorage.setItem('spendwise_theme', data.theme);
-        document.documentElement.setAttribute('data-theme', data.theme);
-      }
+      if (data.theme) applyTheme(data.theme);
       toast.success('Profile updated');
       setShowProfileModal(false);
     } catch (err) {
       console.error(err);
-      toast.error('Failed to update profile');
+      toast.error(err.response?.data?.detail || 'Failed to update profile');
     }
   };
 
-  const loginUser = async (username) => {
+  const loginUser = async (username, password) => {
     try {
-      const res = await authApi.login({ username });
-      const loggedUser = res.data.user;
-      setUser(loggedUser);
-      localStorage.setItem('spendwise_user', loggedUser.username);
-      localStorage.setItem('spendwise_user_profile', JSON.stringify(loggedUser));
-      if (loggedUser.theme) {
-        setTheme(loggedUser.theme);
-        localStorage.setItem('spendwise_theme', loggedUser.theme);
-        document.documentElement.setAttribute('data-theme', loggedUser.theme);
-      }
-      toast.success(`Welcome back, ${loggedUser.display_name}`);
+      const res = await authApi.login({ username: username.trim(), password });
+      persistSession(res.data.user, res.data.access_token);
+      toast.success(`Welcome back, ${res.data.user.display_name}`);
       setShowLoginModal(false);
+      return true;
     } catch (err) {
       console.error(err);
       toast.error(err.response?.data?.detail || 'Login failed');
+      return false;
     }
   };
 
   const onboardUser = async (data) => {
     const res = await authApi.onboard(data);
-    const createdUser = res.data.user;
-    setUser(createdUser);
-    localStorage.setItem('spendwise_user', createdUser.username);
-    localStorage.setItem('spendwise_user_profile', JSON.stringify(createdUser));
-    if (createdUser.theme) {
-      setTheme(createdUser.theme);
-      localStorage.setItem('spendwise_theme', createdUser.theme);
-      document.documentElement.setAttribute('data-theme', createdUser.theme);
+    persistSession(res.data.user, res.data.access_token);
+    toast.success(res.data.message || `Welcome, ${res.data.user.display_name}`);
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    try {
+      await authApi.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      toast.success('Password updated');
+      return true;
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Could not update password');
+      return false;
     }
-    toast.success(res.data.message || `Welcome, ${createdUser.display_name}`);
   };
 
   const logoutUser = () => {
-    localStorage.removeItem('spendwise_user');
-    localStorage.removeItem('spendwise_user_profile');
+    clearSessionStorage();
     setUser(null);
-    toast('Logged out. Choose or create a profile to continue');
+    setShowProfileModal(false);
+    toast('Logged out');
   };
 
   return (
@@ -148,6 +162,7 @@ export function AuthProvider({ children }) {
       updateProfile,
       loginUser,
       onboardUser,
+      changePassword,
       logoutUser,
       showProfileModal,
       setShowProfileModal,

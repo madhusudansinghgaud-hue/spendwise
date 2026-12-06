@@ -46,7 +46,7 @@ def run_tests():
     })
     assert status == 200, f"Registration failed: {reg_res}"
     user_id = reg_res["user"]["id"]
-    headers = {"X-User-Id": str(user_id), "X-Username": test_user}
+    headers = {"Authorization": f"Bearer {reg_res['access_token']}"}
 
     # Set income to ₹20,000
     status, _ = make_req("PUT", "/api/auth/income", {"monthly_income": 20000.0, "recalculate": True}, headers=headers)

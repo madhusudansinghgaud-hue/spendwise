@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { AVATAR_OPTIONS } from '../constants';
-import { authApi } from '../api';
 import toast from 'react-hot-toast';
 import Icon from '../components/Icon';
 
@@ -119,24 +118,30 @@ export default function AuthOnboarding() {
   const [generatedBudget, setGeneratedBudget] = useState({ allocations: [], total: 0, reserve: 0 });
   const [submitting, setSubmitting] = useState(false);
 
-  const [existingUsers, setExistingUsers] = useState([]);
-  const [loginInput, setLoginInput] = useState('');
-
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    try {
-      const res = await authApi.getUsers();
-      setExistingUsers(res.data || []);
-    } catch (_) {}
-  };
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   useEffect(() => {
     const effectiveIncome = Math.max(0, (parseFloat(monthlyIncome) || 0) + (parseFloat(otherIncome) || 0) - (parseFloat(existingObligations) || 0));
     setGeneratedBudget(computeClientAllocation(effectiveIncome, categories));
   }, [monthlyIncome, otherIncome, existingObligations, categories]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    if (!loginUsername.trim() || !loginPassword) {
+      toast.error('Enter your username and password');
+      return;
+    }
+    setLoginBusy(true);
+    try {
+      await loginUser(loginUsername, loginPassword);
+    } finally {
+      setLoginBusy(false);
+    }
+  };
 
   const handleProceedToStep2 = (e) => {
     e.preventDefault();
@@ -149,7 +154,21 @@ export default function AuthOnboarding() {
       toast.error('Enter a valid monthly income');
       return;
     }
-    const cleanUsername = (username.trim() || displayName.trim().toLowerCase().replace(/\s+/g, '_')).replace(/[^a-z0-9_]/g, '');
+    if (password.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+    const cleanUsername = (username.trim() || displayName.trim().toLowerCase().replace(/\s+/g, '_'))
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '');
+    if (cleanUsername.length < 3) {
+      toast.error('Username must be at least 3 characters (letters, numbers, underscores)');
+      return;
+    }
     setUsername(cleanUsername);
     setStep(2);
   };
@@ -236,6 +255,7 @@ export default function AuthOnboarding() {
     try {
       await onboardUser({
         username,
+        password,
         display_name: displayName,
         avatar,
         role_title: 'Smart budgeter',
@@ -291,47 +311,46 @@ export default function AuthOnboarding() {
             className={activeTab === 'login' ? 'is-active' : ''}
             onClick={() => setActiveTab('login')}
           >
-            Existing profile <span className="tab-count">{existingUsers.length}</span>
+            Log in
           </button>
         </div>
 
         {activeTab === 'login' ? (
           <section>
-            <h2 className="onboard-title">Choose a profile</h2>
-            <p className="onboard-sub">Resume an existing workspace and its budgets.</p>
+            <h2 className="onboard-title">Log in</h2>
+            <p className="onboard-sub">Enter your username and password to open your workspace.</p>
 
-            <div className="profile-list">
-              {existingUsers.map((u) => (
-                <button type="button" key={u.id} className="profile-row" onClick={() => loginUser(u.username)}>
-                  <span className="profile-avatar">{u.avatar || '👤'}</span>
-                  <span>
-                    <strong>{u.display_name}</strong>
-                    <small>@{u.username}</small>
-                  </span>
-                  <Icon name="arrowRight" size={14} />
+            <form onSubmit={handleLogin}>
+              <div className="form-group">
+                <label className="form-label">Username</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  autoComplete="username"
+                  value={loginUsername}
+                  onChange={(e) => setLoginUsername(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Password</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="onboard-actions">
+                <button type="submit" className="btn-pill-coral" disabled={loginBusy}>
+                  {loginBusy ? 'Logging in…' : 'Log in'}
                 </button>
-              ))}
-              {existingUsers.length === 0 && (
-                <p className="console-empty">No profiles yet. Create a new workspace to start.</p>
-              )}
-            </div>
-
-            <div className="inline-form">
-              <input
-                type="text"
-                placeholder="Or enter a username"
-                className="form-input"
-                value={loginInput}
-                onChange={(e) => setLoginInput(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn-pill-coral"
-                onClick={() => loginInput.trim() && loginUser(loginInput.trim())}
-              >
-                Log in
-              </button>
-            </div>
+              </div>
+            </form>
           </section>
         ) : (
           <section>
@@ -372,6 +391,47 @@ export default function AuthOnboarding() {
                       onChange={(e) => setDisplayName(e.target.value)}
                     />
                   </div>
+                </div>
+
+                <div className="inline-form onboard-split">
+                  <div className="form-group">
+                    <label className="form-label">Username <span className="optional">optional</span></label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      autoComplete="username"
+                      placeholder="auto from your name"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Password</label>
+                    <input
+                      type="password"
+                      className="form-input"
+                      autoComplete="new-password"
+                      minLength={8}
+                      placeholder="At least 8 characters"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Confirm password</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    autoComplete="new-password"
+                    minLength={8}
+                    placeholder="Repeat your password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
                 </div>
 
                 <div className="console-field">

@@ -1,26 +1,38 @@
 import axios from 'axios';
 
+export const TOKEN_KEY = 'spendwise_token';
+
 const api = axios.create({
   baseURL: '',
   headers: { 'Content-Type': 'application/json' }
 });
 
 api.interceptors.request.use((config) => {
-  try {
-    const userJson = localStorage.getItem('spendwise_user_profile');
-    if (userJson) {
-      const u = JSON.parse(userJson);
-      if (u.id) config.headers['X-User-Id'] = u.id;
-      if (u.username) config.headers['X-Username'] = u.username;
-    } else {
-      const username = localStorage.getItem('spendwise_user');
-      if (username) config.headers['X-Username'] = username;
-    }
-  } catch (e) {
-    console.error('Error attaching user header', e);
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url || '';
+    const isAuthAttempt = url.includes('/api/auth/login')
+      || url.includes('/api/auth/register')
+      || url.includes('/api/auth/onboard');
+
+    if (status === 401 && !isAuthAttempt && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem('spendwise_user');
+      localStorage.removeItem('spendwise_user_profile');
+      window.dispatchEvent(new CustomEvent('spendwise:unauthorized'));
+    }
+    return Promise.reject(error);
+  }
+);
 
 export const categoriesApi = {
   getAll: (month) => api.get('/api/categories/', { params: { month } }),
@@ -95,13 +107,13 @@ export const bufferApi = {
 };
 
 export const authApi = {
-  getProfile: (username) => api.get('/api/auth/profile', { params: { username } }),
-  updateProfile: (data, username) => api.put('/api/auth/profile', data, { params: { username } }),
+  getProfile: () => api.get('/api/auth/profile'),
+  updateProfile: (data) => api.put('/api/auth/profile', data),
   updateIncome: (data) => api.put('/api/auth/income', data),
+  changePassword: (data) => api.post('/api/auth/change-password', data),
   login: (data) => api.post('/api/auth/login', data),
   register: (data) => api.post('/api/auth/register', data),
-  onboard: (data) => api.post('/api/auth/onboard', data),
-  getUsers: () => api.get('/api/auth/users')
+  onboard: (data) => api.post('/api/auth/onboard', data)
 };
 
 
