@@ -136,7 +136,7 @@ export default function Transactions() {
 
       // If within limits, record directly
       await expensesApi.create(payload);
-      toast.success('Expense recorded successfully! 💸');
+      toast.success('Expense recorded');
       setShowAddExpense(false);
       resetExpenseForm();
       await fetchData();
@@ -158,7 +158,7 @@ export default function Transactions() {
         ...pendingExpensePayload,
         reallocation
       });
-      toast.success('Budget reallocated & expense saved! 💸');
+      toast.success('Budget reallocated and expense saved');
       setShowSpendingAlertModal(false);
       setShowAddExpense(false);
       setSpendingAlertData(null);
@@ -181,7 +181,7 @@ export default function Transactions() {
         ...pendingExpensePayload,
         accept_over_budget: true
       });
-      toast('Expense saved with Over-Budget status ⚠️', { icon: '⚠️' });
+      toast('Expense saved with over-budget status');
       setShowSpendingAlertModal(false);
       setShowAddExpense(false);
       setSpendingAlertData(null);
@@ -213,7 +213,7 @@ export default function Transactions() {
       } else {
         // Now fits inside budget!
         await expensesApi.create(updatedPayload);
-        toast.success(`Expense of ₹${newAmount.toLocaleString()} saved within budget! 💸`);
+        toast.success(`Expense of ₹${newAmount.toLocaleString()} saved within budget`);
         setShowSpendingAlertModal(false);
         setShowAddExpense(false);
         setSpendingAlertData(null);
@@ -233,7 +233,7 @@ export default function Transactions() {
     setShowSpendingAlertModal(false);
     setSpendingAlertData(null);
     setPendingExpensePayload(null);
-    toast('Transaction cancelled — no budget modified', { icon: 'ℹ️' });
+    toast('Transaction cancelled — no budget modified');
   };
 
 
@@ -254,7 +254,7 @@ export default function Transactions() {
         description: incomeForm.description?.trim() || '',
         date: incomeForm.date
       });
-      toast.success('Income recorded successfully! 💰');
+      toast.success('Income recorded');
       setShowAddIncome(false);
       setIncomeForm({
         amount: '',
@@ -295,7 +295,7 @@ export default function Transactions() {
         notes: investmentForm.notes?.trim() || '',
         date: investmentForm.date
       });
-      toast.success('Investment logged successfully! 🎯');
+      toast.success('Investment logged');
       setShowAddInvestment(false);
       setInvestmentForm({
         amount: '',
@@ -462,155 +462,88 @@ export default function Transactions() {
   return (
     <div className="page-container">
       {/* Header Row */}
-      <div className="page-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+      <div className="page-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 className="page-title">💳 Transactions Hub</h1>
-          <p className="page-subtitle">Add and manage all your Incomes, Expenses, and Investments in one place</p>
+          <span className="eyebrow">Transactions</span>
+          <h1 className="page-title">Ledger</h1>
+          <p className="page-subtitle">Income, expenses and investments in one place.</p>
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button 
-            type="button" 
-            className="btn-pill-coral" 
+        <div className="console-actions" style={{ margin: 0 }}>
+          <button
+            type="button"
+            className="btn-pill-coral"
             onClick={() => setShowAddExpense(true)}
           >
-            + Add Expense
+            + Add expense
           </button>
-          <button 
-            type="button" 
-            className="btn-pill-green" 
+          <button
+            type="button"
+            className="btn-pill-navy"
             onClick={() => setShowAddIncome(true)}
-            style={{
-              background: '#10b981',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '24px',
-              padding: '10px 18px',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
           >
-            + Add Income
+            + Add income
           </button>
-          <button 
-            type="button" 
-            className="btn-pill-navy" 
+          <button
+            type="button"
+            className="btn-pill-navy"
             onClick={() => setShowAddInvestment(true)}
-            style={{
-              background: '#6366f1',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '24px',
-              padding: '10px 18px',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
           >
-            + Add Investment
+            + Add investment
           </button>
-          <button 
-            type="button" 
+          <button
+            type="button"
+            className="btn-pill-navy"
             onClick={() => setShowSmsModal(true)}
-            style={{
-              background: 'var(--card-bg)',
-              color: 'var(--text-dark)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '24px',
-              padding: '10px 14px',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
-            title="Paste bank SMS to auto-parse"
+            title="Paste a bank SMS to auto-parse"
           >
-            ⚡ Paste SMS
+            Paste SMS
           </button>
         </div>
       </div>
 
       {/* Summary KPI Strip */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '14px',
-        margin: '20px 0'
-      }}>
-        <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #10b981' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>TOTAL INCOME LOGGED</span>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#10b981', marginTop: '4px' }}>
-            +₹{totalIncome.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{incomes.length} records</span>
+      <div className="console-stats">
+        <div className="console-stat">
+          <span>Income logged</span>
+          <strong className="is-positive">+₹{totalIncome.toLocaleString('en-IN')}</strong>
+          <small>{incomes.length} records</small>
         </div>
-
-        <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #ef4444' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>TOTAL EXPENSES LOGGED</span>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#ef4444', marginTop: '4px' }}>
-            -₹{totalExpenses.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{expenses.length} records</span>
+        <div className="console-stat">
+          <span>Expenses logged</span>
+          <strong className="is-negative">−₹{totalExpenses.toLocaleString('en-IN')}</strong>
+          <small>{expenses.length} records</small>
         </div>
-
-        <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #6366f1' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>TOTAL INVESTMENTS LOGGED</span>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#6366f1', marginTop: '4px' }}>
-            ₹{totalInvestments.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{investments.length} records</span>
+        <div className="console-stat">
+          <span>Investments logged</span>
+          <strong>₹{totalInvestments.toLocaleString('en-IN')}</strong>
+          <small>{investments.length} records</small>
         </div>
-
-        <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #f59e0b' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>NET REMAINING</span>
-          <div style={{
-            fontSize: '22px',
-            fontWeight: 800,
-            color: (totalIncome - totalExpenses - totalInvestments) >= 0 ? '#10b981' : '#ef4444',
-            marginTop: '4px'
-          }}>
+        <div className="console-stat">
+          <span>Net remaining</span>
+          <strong className={(totalIncome - totalExpenses - totalInvestments) >= 0 ? 'is-positive' : 'is-negative'}>
             ₹{(totalIncome - totalExpenses - totalInvestments).toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Income - Expenses - Investments</span>
+          </strong>
+          <small>Income − expenses − investments</small>
         </div>
       </div>
 
       {/* Filter Tabs and Search Bar */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '12px',
-        marginBottom: '16px'
-      }}>
+      <div className="console-filter-bar">
         {/* Tabs */}
-        <div style={{
-          display: 'flex',
-          background: 'var(--card-bg)',
-          borderRadius: '30px',
-          padding: '4px',
-          border: '1px solid var(--card-border)'
-        }}>
+        <div className="console-filter-tabs">
           {[
             { id: 'all', label: `All (${unifiedList.length})` },
-            { id: 'expenses', label: `💸 Expenses (${expenses.length})` },
-            { id: 'income', label: `💰 Income (${incomes.length})` },
-            { id: 'investments', label: `🎯 Investments (${investments.length})` }
+            { id: 'expenses', label: `Expenses (${expenses.length})` },
+            { id: 'income', label: `Income (${incomes.length})` },
+            { id: 'investments', label: `Investments (${investments.length})` }
           ].map(tab => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              style={{
-                border: 'none',
-                background: activeTab === tab.id ? 'var(--coral-accent)' : 'transparent',
-                color: activeTab === tab.id ? '#fff' : 'var(--text-dark)',
-                padding: '8px 16px',
-                borderRadius: '20px',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
+              className={activeTab === tab.id ? 'is-active' : ''}
             >
               {tab.label}
             </button>
@@ -618,21 +551,13 @@ export default function Transactions() {
         </div>
 
         {/* Search */}
-        <div style={{ minWidth: '240px' }}>
+        <div className="console-search">
           <input
             type="text"
-            placeholder="Search by title, merchant, category..."
+            placeholder="Search title, merchant or category"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px 14px',
-              borderRadius: '20px',
-              border: '1px solid var(--card-border)',
-              background: 'var(--card-bg)',
-              color: 'var(--text-dark)',
-              fontSize: '13px'
-            }}
+            className="form-input"
           />
         </div>
       </div>
@@ -702,7 +627,7 @@ export default function Transactions() {
                           borderRadius: '8px',
                           fontWeight: 700
                         }}>
-                          ⚠️ Over Budget ({item.over_budget_type})
+                          Over budget ({item.over_budget_type})
                         </span>
                       )}
                       {item.reallocation_note && (
@@ -715,7 +640,7 @@ export default function Transactions() {
                           borderRadius: '8px',
                           fontWeight: 600
                         }}>
-                          🔄 {item.reallocation_note}
+                          {item.reallocation_note}
                         </span>
                       )}
                     </div>
@@ -778,7 +703,7 @@ export default function Transactions() {
                       }}
                       title="Delete record"
                     >
-                      🗑️
+                      ×
                     </button>
                   </td>
                 </tr>
@@ -793,7 +718,7 @@ export default function Transactions() {
         <div className="modal-backdrop">
           <div className="card-soft modal-card" style={{ maxWidth: '440px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>💸 Log New Expense</h3>
+              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>Log new expense</h3>
               <button 
                 type="button" 
                 onClick={() => setShowAddExpense(false)}
@@ -900,7 +825,7 @@ export default function Transactions() {
         <div className="modal-backdrop">
           <div className="card-soft modal-card" style={{ maxWidth: '440px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>💰 Record Income Received</h3>
+              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>Record income</h3>
               <button 
                 type="button" 
                 onClick={() => setShowAddIncome(false)}
@@ -931,13 +856,13 @@ export default function Transactions() {
                   value={incomeForm.source}
                   onChange={(e) => setIncomeForm({ ...incomeForm, source: e.target.value })}
                 >
-                  <option value="Salary">💼 Monthly Salary</option>
-                  <option value="Freelance">💻 Freelance / Contract</option>
-                  <option value="Business">🏪 Business / Sales</option>
-                  <option value="Investment Returns">📈 Investment Dividends / Profit</option>
-                  <option value="Rental">🏠 Rental Income</option>
-                  <option value="Bonus">🎁 Bonus / Gift</option>
-                  <option value="Other">💵 Other Income</option>
+                  <option value="Salary">Monthly salary</option>
+                  <option value="Freelance">Freelance / contract</option>
+                  <option value="Business">Business / sales</option>
+                  <option value="Investment Returns">Investment dividends / profit</option>
+                  <option value="Rental">Rental income</option>
+                  <option value="Bonus">Bonus / gift</option>
+                  <option value="Other">Other income</option>
                 </select>
               </div>
 
@@ -1006,7 +931,7 @@ export default function Transactions() {
         <div className="modal-backdrop">
           <div className="card-soft modal-card" style={{ maxWidth: '440px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>🎯 Log Investment Entry</h3>
+              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>Log investment entry</h3>
               <button 
                 type="button" 
                 onClick={() => setShowAddInvestment(false)}
@@ -1125,7 +1050,7 @@ export default function Transactions() {
         <div className="modal-backdrop">
           <div className="card-soft modal-card" style={{ maxWidth: '440px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>⚡ Auto-Parse Bank SMS</h3>
+              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>Parse bank SMS</h3>
               <button 
                 type="button" 
                 onClick={() => setShowSmsModal(false)}

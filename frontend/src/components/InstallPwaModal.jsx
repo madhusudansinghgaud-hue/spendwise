@@ -37,120 +37,60 @@ export default function InstallPwaModal() {
 
   return (
     <>
-      {/* Floating Install Prompt Banner (Visible on mobile / small screens) */}
-      <div style={{
-        position: 'fixed',
-        bottom: '80px',
-        right: '16px',
-        zIndex: 999,
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px'
-      }}>
+      {/* Floating install prompt (visible on mobile / small screens) */}
+      <div className="install-prompt">
         <button
+          className="btn-pill-navy install-prompt-btn"
           onClick={handleInstallClick}
-          style={{
-            padding: '10px 16px',
-            borderRadius: '50px',
-            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-            color: '#ffffff',
-            border: 'none',
-            fontSize: '13px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(16,185,129,0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            backdropFilter: 'blur(8px)',
-            animation: 'pulse 2s infinite'
-          }}
-          title="Install SpendWise on your Phone"
+          title="Install SpendWise on your phone"
         >
-          <span>📲</span>
-          <span>Install App</span>
+          Install app
         </button>
       </div>
 
-      {/* Manual Instructions Modal if browser doesn't trigger prompt automatically */}
+      {/* Manual instructions modal if the browser does not trigger a prompt */}
       {showModal && (
-        <div 
-          className="modal-overlay" 
-          onClick={() => setShowModal(false)}
-          style={{ zIndex: 10000 }}
-        >
-          <div 
-            className="modal-card" 
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '420px', padding: '24px' }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '28px' }}>📲</span>
-                <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--text-dark)' }}>Install SpendWise</h3>
+        <div className="modal-overlay" onClick={() => setShowModal(false)} style={{ zIndex: 10000 }}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+            <div className="modal-header">
+              <div>
+                <span className="console-label">PWA</span>
+                <h3 style={{ margin: 0 }}>Install SpendWise</h3>
               </div>
-              <button 
-                onClick={() => setShowModal(false)}
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '20px', cursor: 'pointer' }}
-              >
+              <button className="modal-close-btn" onClick={() => setShowModal(false)} aria-label="Close">
                 ✕
               </button>
             </div>
 
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: '18px' }}>
-              Install SpendWise to get full-screen app experience, offline access, and fast transaction tracking without browser address bars!
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 18px' }}>
+              Install the app for a full-screen experience, offline access, and faster transaction
+              entry without browser chrome.
             </p>
 
-            {/* Android Instructions */}
-            <div style={{
-              background: 'var(--bg-main)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '14px',
-              padding: '14px',
-              marginBottom: '12px'
-            }}>
-              <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#10b981', marginBottom: '6px' }}>
-                🤖 Android (Chrome / Brave)
-              </strong>
-              <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--text-dark)', lineHeight: 1.6 }}>
-                <li>Tap the <strong>3 vertical dots (⋮)</strong> in top-right corner.</li>
-                <li>Tap <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</li>
-                <li>Confirm to download and launch from your app drawer!</li>
+            <div className="install-guide">
+              <strong>Android · Chrome / Brave</strong>
+              <ol>
+                <li>Open the browser menu (three dots, top right).</li>
+                <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                <li>Confirm to launch from the app drawer.</li>
               </ol>
             </div>
 
-            {/* iOS Instructions */}
-            <div style={{
-              background: 'var(--bg-main)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '14px',
-              padding: '14px',
-              marginBottom: '16px'
-            }}>
-              <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#6366f1', marginBottom: '6px' }}>
-                🍎 iPhone / iPad (Safari)
-              </strong>
-              <ol style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: 'var(--text-dark)', lineHeight: 1.6 }}>
-                <li>Tap the <strong>Share button</strong> (square with arrow up at bottom).</li>
-                <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
-                <li>Tap <strong>"Add"</strong> in the top right corner.</li>
+            <div className="install-guide">
+              <strong>iPhone / iPad · Safari</strong>
+              <ol>
+                <li>Tap the <strong>Share</strong> button.</li>
+                <li>Scroll and tap <strong>Add to Home Screen</strong>.</li>
+                <li>Tap <strong>Add</strong> in the top right.</li>
               </ol>
             </div>
 
             <button
+              className="btn-pill-coral"
+              style={{ width: '100%' }}
               onClick={() => setShowModal(false)}
-              style={{
-                width: '100%',
-                padding: '12px',
-                borderRadius: '12px',
-                background: '#6366f1',
-                color: '#fff',
-                border: 'none',
-                fontWeight: 700,
-                cursor: 'pointer'
-              }}
             >
-              Got it! 👍
+              Got it
             </button>
           </div>
         </div>

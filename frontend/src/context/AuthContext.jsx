@@ -90,7 +90,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem('spendwise_theme', data.theme);
         document.documentElement.setAttribute('data-theme', data.theme);
       }
-      toast.success('Profile updated successfully! ✨');
+      toast.success('Profile updated');
       setShowProfileModal(false);
     } catch (err) {
       console.error(err);
@@ -110,7 +110,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem('spendwise_theme', loggedUser.theme);
         document.documentElement.setAttribute('data-theme', loggedUser.theme);
       }
-      toast.success(`Welcome back, ${loggedUser.display_name}! 👋`);
+      toast.success(`Welcome back, ${loggedUser.display_name}`);
       setShowLoginModal(false);
     } catch (err) {
       console.error(err);
@@ -129,14 +129,14 @@ export function AuthProvider({ children }) {
       localStorage.setItem('spendwise_theme', createdUser.theme);
       document.documentElement.setAttribute('data-theme', createdUser.theme);
     }
-    toast.success(res.data.message || `Welcome aboard, ${createdUser.display_name}! 🚀`);
+    toast.success(res.data.message || `Welcome, ${createdUser.display_name}`);
   };
 
   const logoutUser = () => {
     localStorage.removeItem('spendwise_user');
     localStorage.removeItem('spendwise_user_profile');
     setUser(null);
-    toast('Logged out. Choose or create a profile to continue 👋');
+    toast('Logged out. Choose or create a profile to continue');
   };
 
   return (

@@ -76,472 +76,241 @@ export default function SpendingAlertModal({
     onUpdateExpenseAmount(num);
   };
 
+  const options = [
+    { id: 'category', label: 'Transfer' },
+    { id: 'buffer', label: 'Buffer' },
+    { id: 'reduce', label: 'Reduce' },
+    { id: 'proceed', label: 'Over budget' }
+  ];
+
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(10, 15, 29, 0.75)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-        padding: '16px'
-      }}
-    >
+    <div className="modal-overlay" onClick={loading ? undefined : onCancel}>
       <div
-        style={{
-          background: 'var(--card-bg, #1a2236)',
-          border: '1px solid rgba(239, 68, 68, 0.4)',
-          borderRadius: '24px',
-          width: '100%',
-          maxWidth: '560px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 30px rgba(239, 68, 68, 0.2)',
-          color: 'var(--text-dark, #f1f5f9)',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: '90vh'
-        }}
+        className="modal-card alert-console"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Budget limit exceeded"
       >
-        {/* Header with Alert Glow */}
-        <div
-          style={{
-            padding: '20px 24px',
-            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.05) 100%)',
-            borderBottom: '1px solid rgba(239, 68, 68, 0.2)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ fontSize: '28px' }}>⚠️</span>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#f87171' }}>
-                Budget Limit Exceeded
-              </h3>
-              <p style={{ margin: '2px 0 0 0', fontSize: '13px', opacity: 0.8 }}>
-                Review before recording ₹{expensePayload?.amount} for {category_icon} {category_name}
-              </p>
-            </div>
+        <div className="alert-console-head">
+          <div>
+            <span className="console-label">Budget alert</span>
+            <h3>Budget limit exceeded</h3>
+            <p>
+              Review before recording ₹{expensePayload?.amount?.toLocaleString()} for {category_name}
+            </p>
           </div>
           <button
+            type="button"
+            className="modal-close-btn"
             onClick={onCancel}
             disabled={loading}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted, #94a3b8)',
-              fontSize: '22px',
-              cursor: 'pointer',
-              padding: '4px 8px'
-            }}
+            aria-label="Close"
           >
             ✕
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Over-Limit Explanation Cards */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {exceeded_daily && (
-              <div
-                style={{
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: '14px',
-                  padding: '12px 16px',
-                  fontSize: '13px',
-                  lineHeight: 1.5
-                }}
-              >
-                <strong style={{ color: '#f87171' }}>⏰ Daily Limit Exceeded:</strong>
-                <br />
-                You have <strong>₹{daily_remaining.toLocaleString()}</strong> remaining in today's {category_name} allowance (Limit: ₹{daily_limit.toLocaleString()}, Spent today: ₹{daily_spent.toLocaleString()}).
-                This expense will exceed your daily limit by <span style={{ color: '#ef4444', fontWeight: 700 }}>₹{daily_excess.toLocaleString()}</span>.
-              </div>
-            )}
-
-            {exceeded_monthly && (
-              <div
-                style={{
-                  background: 'rgba(249, 115, 22, 0.1)',
-                  border: '1px solid rgba(249, 115, 22, 0.3)',
-                  borderRadius: '14px',
-                  padding: '12px 16px',
-                  fontSize: '13px',
-                  lineHeight: 1.5
-                }}
-              >
-                <strong style={{ color: '#fb923c' }}>📅 Monthly Budget Exceeded:</strong>
-                <br />
-                You have <strong>₹{monthly_remaining.toLocaleString()}</strong> remaining in your monthly {category_name} budget (Limit: ₹{monthly_budget.toLocaleString()}, Spent this month: ₹{monthly_spent.toLocaleString()}).
-                This expense will exceed your monthly budget by <span style={{ color: '#f97316', fontWeight: 700 }}>₹{monthly_excess.toLocaleString()}</span>.
-              </div>
-            )}
-          </div>
-
-          {/* Quick Metrics Bar */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '8px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              borderRadius: '14px',
-              padding: '12px',
-              border: '1px solid rgba(255, 255, 255, 0.08)'
-            }}
-          >
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase' }}>Expense</div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#f1f5f9' }}>₹{expensePayload?.amount?.toLocaleString()}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase' }}>Overage</div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#ef4444' }}>+₹{neededExcess?.toLocaleString()}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase' }}>Avail Buffer</div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#38bdf8' }}>₹{available_buffer?.toLocaleString()}</div>
-            </div>
-          </div>
-
-          {/* Options Navigation Tabs */}
-          <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-muted, #94a3b8)' }}>
-              Choose Resolution Strategy:
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '6px',
-                background: 'rgba(0,0,0,0.2)',
-                padding: '4px',
-                borderRadius: '12px'
-              }}
-            >
-              {[
-                { id: 'category', label: '1. Transfer', icon: '🔄' },
-                { id: 'buffer', label: '2. Buffer', icon: '🛡️' },
-                { id: 'reduce', label: '3. Reduce', icon: '✂️' },
-                { id: 'proceed', label: '4. Over-Budget', icon: '⚠️' }
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  onClick={() => setActiveOption(opt.id)}
-                  style={{
-                    padding: '8px 4px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    background: activeOption === opt.id ? 'var(--primary-color, #6366f1)' : 'transparent',
-                    color: activeOption === opt.id ? '#fff' : 'var(--text-muted, #94a3b8)',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <span>{opt.icon}</span>
-                  <span>{opt.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Option 1: Transfer from Another Category */}
-          {activeOption === 'category' && (
-            <div
-              style={{
-                background: 'rgba(99, 102, 241, 0.08)',
-                border: '1px solid rgba(99, 102, 241, 0.25)',
-                borderRadius: '16px',
-                padding: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px'
-              }}
-            >
-              <div style={{ fontSize: '14px', fontWeight: 600, color: '#818cf8' }}>
-                Option 1: Transfer from Another Category
-              </div>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.85 }}>
-                Move funds between category budgets without increasing your total planned budget.
+        <div className="alert-console-body">
+          {exceeded_daily && (
+            <div className="alert-callout">
+              <strong>Daily limit exceeded</strong>
+              <p>
+                ₹{daily_remaining.toLocaleString()} remains in today’s {category_name} allowance
+                (limit ₹{daily_limit.toLocaleString()}, spent today ₹{daily_spent.toLocaleString()}).
+                This expense exceeds the daily limit by ₹{daily_excess.toLocaleString()}.
               </p>
+            </div>
+          )}
+
+          {exceeded_monthly && (
+            <div className="alert-callout is-warning">
+              <strong>Monthly budget exceeded</strong>
+              <p>
+                ₹{monthly_remaining.toLocaleString()} remains in the monthly {category_name} budget
+                (limit ₹{monthly_budget.toLocaleString()}, spent this month ₹{monthly_spent.toLocaleString()}).
+                This expense exceeds the monthly budget by ₹{monthly_excess.toLocaleString()}.
+              </p>
+            </div>
+          )}
+
+          <div className="console-stats alert-metrics">
+            <div className="console-stat">
+              <span>Expense</span>
+              <strong>₹{expensePayload?.amount?.toLocaleString()}</strong>
+            </div>
+            <div className="console-stat">
+              <span>Overage</span>
+              <strong className="is-negative">+₹{neededExcess?.toLocaleString()}</strong>
+            </div>
+            <div className="console-stat">
+              <span>Available buffer</span>
+              <strong>₹{available_buffer?.toLocaleString()}</strong>
+            </div>
+          </div>
+
+          <div className="console-filter-tabs alert-tabs" style={{ width: '100%' }}>
+            {options.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setActiveOption(opt.id)}
+                className={activeOption === opt.id ? 'is-active' : ''}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {activeOption === 'category' && (
+            <div className="alert-option">
+              <div className="alert-option-head">
+                <h4>Transfer from another category</h4>
+                <p>Move funds between category budgets without increasing total planned budget.</p>
+              </div>
 
               {eligible_transfer_categories.length === 0 ? (
-                <div style={{ color: '#ef4444', fontSize: '13px' }}>
-                  No other categories currently have surplus budget available to transfer. Please use Emergency Buffer or accept over-budget.
-                </div>
+                <p className="alert-option-empty">
+                  No other categories currently have surplus budget available to transfer. Use the
+                  emergency buffer or accept over-budget.
+                </p>
               ) : (
                 <>
-                  <div>
-                    <label style={{ fontSize: '12px', color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '6px' }}>
-                      Select Source Category (with available funds):
-                    </label>
+                  <div className="form-group">
+                    <label className="form-label">Source category</label>
                     <select
+                      className="form-input"
                       value={selectedSourceCatId}
                       onChange={(e) => setSelectedSourceCatId(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '10px 14px',
-                        borderRadius: '10px',
-                        background: 'rgba(0,0,0,0.3)',
-                        border: '1px solid rgba(255,255,255,0.15)',
-                        color: '#f1f5f9',
-                        fontSize: '14px',
-                        outline: 'none'
-                      }}
                     >
                       {eligible_transfer_categories.map((c) => (
-                        <option key={c.id} value={c.id} style={{ background: '#1e293b' }}>
-                          {c.icon} {c.name} (₹{c.available.toLocaleString()} available to transfer)
+                        <option key={c.id} value={c.id}>
+                          {c.icon ? `${c.icon} ` : ''}{c.name} (₹{c.available.toLocaleString()} available)
                         </option>
                       ))}
                     </select>
                   </div>
 
                   {selectedSourceCat && (
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        background: 'rgba(0,0,0,0.2)',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        lineHeight: 1.6
-                      }}
-                    >
+                    <div className="alert-preview">
                       <div>
-                        <strong>{selectedSourceCat.icon} {selectedSourceCat.name}:</strong> ₹{selectedSourceCat.monthly_budget.toLocaleString()} →{' '}
-                        <span style={{ color: '#f87171' }}>
+                        <span>{selectedSourceCat.name}</span>
+                        <span className="table-amount">
+                          ₹{selectedSourceCat.monthly_budget.toLocaleString()} →{' '}
                           ₹{Math.max(0, selectedSourceCat.monthly_budget - (parseFloat(transferAmount) || neededExcess)).toLocaleString()}
-                        </span>{' '}
-                        (-₹{(parseFloat(transferAmount) || neededExcess).toLocaleString()})
+                        </span>
                       </div>
                       <div>
-                        <strong>{category_icon} {category_name}:</strong> ₹{monthly_budget.toLocaleString()} →{' '}
-                        <span style={{ color: '#4ade80' }}>
+                        <span>{category_name}</span>
+                        <span className="table-amount">
+                          ₹{monthly_budget.toLocaleString()} →{' '}
                           ₹{(monthly_budget + (parseFloat(transferAmount) || neededExcess)).toLocaleString()}
-                        </span>{' '}
-                        (+₹{(parseFloat(transferAmount) || neededExcess).toLocaleString()})
+                        </span>
                       </div>
                     </div>
                   )}
 
                   <button
+                    type="button"
+                    className="btn-pill-coral"
                     onClick={handleExecuteTransfer}
                     disabled={loading || !selectedSourceCat}
-                    style={{
-                      background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-                      color: '#fff',
-                      border: 'none',
-                      padding: '12px',
-                      borderRadius: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)'
-                    }}
                   >
-                    {loading ? 'Reallocating & Saving...' : `Confirm Reallocation of ₹${(parseFloat(transferAmount) || neededExcess).toLocaleString()} & Record Expense`}
+                    {loading ? 'Reallocating…' : `Transfer ₹${(parseFloat(transferAmount) || neededExcess).toLocaleString()} and record`}
                   </button>
                 </>
               )}
             </div>
           )}
 
-          {/* Option 2: Use Emergency Buffer */}
           {activeOption === 'buffer' && (
-            <div
-              style={{
-                background: 'rgba(14, 165, 233, 0.08)',
-                border: '1px solid rgba(14, 165, 233, 0.25)',
-                borderRadius: '16px',
-                padding: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px'
-              }}
-            >
-              <div style={{ fontSize: '14px', fontWeight: 600, color: '#38bdf8' }}>
-                Option 2: Cover with Emergency Buffer
+            <div className="alert-option">
+              <div className="alert-option-head">
+                <h4>Cover with emergency buffer</h4>
+                <p>Use the dedicated free-cash buffer without increasing income.</p>
               </div>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.85 }}>
-                Use your dedicated free-cash buffer to cover this expense without increasing income.
-              </p>
 
-              <div
-                style={{
-                  background: 'rgba(0,0,0,0.2)',
-                  padding: '10px 14px',
-                  borderRadius: '10px',
-                  fontSize: '13px'
-                }}
-              >
-                <div>Available Emergency Buffer: <strong>₹{available_buffer.toLocaleString()}</strong></div>
-                <div>Amount to Cover: <strong style={{ color: '#38bdf8' }}>₹{neededExcess.toLocaleString()}</strong></div>
-                <div>Buffer Remaining After: <strong>₹{Math.max(0, available_buffer - neededExcess).toLocaleString()}</strong></div>
+              <div className="alert-preview is-single">
+                <div><span>Available buffer</span><span className="table-amount">₹{available_buffer.toLocaleString()}</span></div>
+                <div><span>Amount to cover</span><span className="table-amount">₹{neededExcess.toLocaleString()}</span></div>
+                <div><span>Buffer after</span><span className="table-amount">₹{Math.max(0, available_buffer - neededExcess).toLocaleString()}</span></div>
               </div>
 
               {available_buffer < neededExcess && (
-                <div style={{ color: '#fb923c', fontSize: '12px' }}>
-                  ⚠️ Buffer will cover ₹{available_buffer.toLocaleString()}; remaining shortfall of ₹{(neededExcess - available_buffer).toLocaleString()} will remain.
-                </div>
+                <p className="alert-option-empty">
+                  Buffer covers ₹{available_buffer.toLocaleString()}; a shortfall of
+                  ₹{(neededExcess - available_buffer).toLocaleString()} remains.
+                </p>
               )}
 
               <button
+                type="button"
+                className="btn-pill-coral"
                 onClick={handleExecuteBuffer}
                 disabled={loading || available_buffer <= 0}
-                style={{
-                  background: 'linear-gradient(135deg, #0ea5e9, #0284c7)',
-                  color: '#fff',
-                  border: 'none',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  fontWeight: 600,
-                  cursor: available_buffer > 0 ? 'pointer' : 'not-allowed',
-                  opacity: available_buffer > 0 ? 1 : 0.5,
-                  boxShadow: '0 4px 12px rgba(14, 165, 233, 0.4)'
-                }}
               >
-                {loading ? 'Processing...' : `Cover ₹${Math.min(neededExcess, available_buffer).toLocaleString()} via Buffer & Save Expense`}
+                {loading ? 'Processing…' : `Cover ₹${Math.min(neededExcess, available_buffer).toLocaleString()} and record`}
               </button>
             </div>
           )}
 
-          {/* Option 3: Reduce the Expense */}
           {activeOption === 'reduce' && (
-            <div
-              style={{
-                background: 'rgba(34, 197, 94, 0.08)',
-                border: '1px solid rgba(34, 197, 94, 0.25)',
-                borderRadius: '16px',
-                padding: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px'
-              }}
-            >
-              <div style={{ fontSize: '14px', fontWeight: 600, color: '#4ade80' }}>
-                Option 3: Reduce Expense Amount
+            <div className="alert-option">
+              <div className="alert-option-head">
+                <h4>Reduce the expense amount</h4>
+                <p>
+                  Adjust the amount to stay within the remaining allowance
+                  (₹{Math.max(0, daily_remaining || monthly_remaining).toLocaleString()} available).
+                </p>
               </div>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.85 }}>
-                Adjust the expense amount so that it stays within your remaining available allowance (₹{Math.max(0, daily_remaining || monthly_remaining).toLocaleString()} remaining).
-              </p>
 
-              <div>
-                <label style={{ fontSize: '12px', color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '6px' }}>
-                  New Expense Amount (₹):
-                </label>
+              <div className="form-group">
+                <label className="form-label">New expense amount (₹)</label>
                 <input
                   type="number"
                   step="any"
+                  className="form-input"
                   value={adjustedExpenseAmount}
                   onChange={(e) => setAdjustedExpenseAmount(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    color: '#f1f5f9',
-                    fontSize: '15px',
-                    outline: 'none'
-                  }}
                 />
               </div>
 
               <button
+                type="button"
+                className="btn-pill-coral"
                 onClick={handleApplyReducedAmount}
                 disabled={loading || !adjustedExpenseAmount || parseFloat(adjustedExpenseAmount) <= 0}
-                style={{
-                  background: 'linear-gradient(135deg, #22c55e, #16a34a)',
-                  color: '#fff',
-                  border: 'none',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(34, 197, 94, 0.4)'
-                }}
               >
-                Apply ₹{parseFloat(adjustedExpenseAmount || 0).toLocaleString()} & Re-check
+                Apply ₹{parseFloat(adjustedExpenseAmount || 0).toLocaleString()} and re-check
               </button>
             </div>
           )}
 
-          {/* Option 4: Proceed Without Reallocation */}
           {activeOption === 'proceed' && (
-            <div
-              style={{
-                background: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.25)',
-                borderRadius: '16px',
-                padding: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px'
-              }}
-            >
-              <div style={{ fontSize: '14px', fontWeight: 600, color: '#f87171' }}>
-                Option 4: Proceed & Accept Over-Budget Status
+            <div className="alert-option">
+              <div className="alert-option-head">
+                <h4>Proceed as over budget</h4>
+                <p>
+                  Record this expense as-is. It is tagged <strong>Over budget</strong> in transaction
+                  history and reduces remaining monthly cash flow.
+                </p>
               </div>
-              <p style={{ margin: 0, fontSize: '12px', opacity: 0.85 }}>
-                Record this expense as-is. It will be explicitly tagged as <strong>Over Budget</strong> in transaction history and will reduce your remaining monthly financial cash flow.
-              </p>
 
               <button
+                type="button"
+                className="btn-pill-coral"
                 onClick={onConfirmOverBudget}
                 disabled={loading}
-                style={{
-                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-                  color: '#fff',
-                  border: 'none',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(239, 68, 68, 0.4)'
-                }}
               >
-                {loading ? 'Recording...' : 'Accept Over-Budget & Record Expense'}
+                {loading ? 'Recording…' : 'Accept over-budget and record'}
               </button>
             </div>
           )}
         </div>
 
-        {/* Footer / Cancel Button */}
-        <div
-          style={{
-            padding: '14px 24px',
-            borderTop: '1px solid rgba(255,255,255,0.08)',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            background: 'rgba(0,0,0,0.1)'
-          }}
-        >
-          <button
-            onClick={onCancel}
-            disabled={loading}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.15)',
-              background: 'transparent',
-              color: 'var(--text-dark, #f1f5f9)',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer'
-            }}
-          >
-            Cancel (Do Not Save)
+        <div className="alert-console-foot">
+          <button type="button" className="btn-secondary" onClick={onCancel} disabled={loading}>
+            Cancel
           </button>
         </div>
       </div>

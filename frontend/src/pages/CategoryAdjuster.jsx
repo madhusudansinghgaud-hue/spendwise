@@ -177,7 +177,7 @@ export default function CategoryAdjuster() {
         is_essential: editCategoryForm.is_essential,
         priority: editCategoryForm.is_essential ? 1 : 6
       });
-      toast.success(`Updated configuration for ${editCategoryForm.name}! ✨`);
+      toast.success(`Updated configuration for ${editCategoryForm.name}`);
       setEditingCategory(null);
       fetchProfileAndBudgets(selectedMonth);
     } catch (err) {
@@ -219,7 +219,7 @@ export default function CategoryAdjuster() {
         reason: reallocateForm.reason?.trim() || 'Manual Reallocation',
         month_year: selectedMonth
       });
-      toast.success(res.data?.message || 'Budget reallocated successfully! 🔄');
+      toast.success(res.data?.message || 'Budget reallocated successfully');
       setShowReallocateModal(false);
       setReallocateForm({
         source_type: 'category',
@@ -273,7 +273,7 @@ export default function CategoryAdjuster() {
       if (res.data?.warning) {
         toast.error(res.data.warning, { duration: 6000 });
       } else {
-        toast.success('Category budget adjusted and saved persistently! 💾');
+        toast.success('Category budget adjusted and saved');
       }
       fetchProfileAndBudgets(selectedMonth);
     } catch (err) {
@@ -299,9 +299,9 @@ export default function CategoryAdjuster() {
       });
 
       if (plannedBudget > monthlyIncome) {
-        toast.error(`⚠️ Warning: Total planned budget (₹${plannedBudget.toLocaleString('en-IN')}) exceeds income by ₹${shortfall.toLocaleString('en-IN')}`, { duration: 6000 });
+        toast.error(`Total planned budget (₹${plannedBudget.toLocaleString('en-IN')}) exceeds income by ₹${shortfall.toLocaleString('en-IN')}`, { duration: 6000 });
       } else {
-        toast.success('All category budgets saved successfully! 🎉');
+        toast.success('All category budgets saved');
       }
       fetchProfileAndBudgets(selectedMonth);
     } catch (err) {
@@ -321,7 +321,7 @@ export default function CategoryAdjuster() {
         monthly_income: monthlyIncome,
         apply_changes: true
       });
-      toast.success(res.data?.message || 'Budget auto-rebalanced successfully based on priority order! ⚡');
+      toast.success(res.data?.message || 'Budget auto-rebalanced by priority order');
       fetchProfileAndBudgets(selectedMonth);
     } catch (err) {
       console.error(err);
@@ -414,30 +414,29 @@ export default function CategoryAdjuster() {
   return (
     <div className="page-container">
       {/* Page Header */}
-      <div className="page-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+      <div className="page-header-row" style={{ alignItems: 'flex-end' }}>
         <div>
-          <h1 className="page-title">📊 Budget Overview & Adjuster</h1>
+          <span className="eyebrow">Budget</span>
+          <h1 className="page-title">Budget adjuster</h1>
           <p className="page-subtitle">
-            Centralized budgeting engine connected directly to your monthly income. All allocations update dynamically without exceeding available money.
+            Allocate income across categories. Every change is checked against available money.
           </p>
         </div>
 
         {/* Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {/* Month Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--card-bg)', padding: '6px 14px', borderRadius: '24px', border: '1px solid var(--card-border)' }}>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-dark)' }}>Month:</span>
+        <div className="console-actions" style={{ margin: 0 }}>
+          <div className="dash-date-badge" style={{ gap: '6px', padding: '0 8px' }}>
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: 'var(--coral-accent)',
-                fontSize: '14px',
-                fontWeight: 700,
+                color: 'var(--text-body)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '11px',
                 cursor: 'pointer',
-                outline: 'none'
+                outline: 'none',
               }}
             >
               {availableMonths.map(m => (
@@ -448,37 +447,33 @@ export default function CategoryAdjuster() {
 
           <button
             type="button"
+            className="btn-pill-navy"
+            onClick={() => setShowIncomeModal(true)}
+          >
+            Edit income
+          </button>
+
+          <button
+            type="button"
             className="btn-pill-coral"
             onClick={handleSaveAll}
             disabled={saving}
           >
-            {saving ? 'Saving...' : '💾 Save All Changes'}
+            {saving ? 'Saving…' : 'Save changes'}
           </button>
 
           <button
             type="button"
+            className="btn-pill-navy"
             onClick={handleAutoRebalance}
             disabled={rebalancing}
-            style={{
-              background: 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '24px',
-              padding: '10px 16px',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: rebalancing ? 'not-allowed' : 'pointer',
-              boxShadow: '0 4px 14px rgba(99,102,241,0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
           >
-            {rebalancing ? 'Rebalancing...' : '⚡ Auto-Rebalance Budget'}
+            {rebalancing ? 'Rebalancing…' : 'Auto-rebalance'}
           </button>
 
           <button
             type="button"
+            className="btn-pill-navy"
             onClick={() => {
               if (categories.length >= 2) {
                 setReallocateForm({
@@ -486,415 +481,237 @@ export default function CategoryAdjuster() {
                   source_category_id: categories[0].id,
                   destination_category_id: categories[1].id,
                   amount: 200,
-                  reason: 'Budget adjustment'
+                  reason: 'Budget adjustment',
                 });
               }
               setShowReallocateModal(true);
             }}
-            style={{
-              background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '24px',
-              padding: '10px 16px',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(14,165,233,0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
           >
-            🔄 Reallocate Budget
+            Reallocate
           </button>
 
           <button
             type="button"
+            className={`btn-pill-navy ${showReallocHistory ? 'is-active' : ''}`}
             onClick={() => setShowReallocHistory(!showReallocHistory)}
-            style={{
-              background: showReallocHistory ? 'var(--primary-color, #6366f1)' : 'var(--card-bg)',
-              color: showReallocHistory ? '#fff' : 'var(--text-dark)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '24px',
-              padding: '10px 16px',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
           >
-            📜 History ({reallocations.length})
+            History ({reallocations.length})
           </button>
 
           <button
             type="button"
+            className="btn-pill-navy"
             onClick={() => setShowAddModal(true)}
-            style={{
-              background: 'var(--card-bg)',
-              color: 'var(--text-dark)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '24px',
-              padding: '10px 16px',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
           >
-            + New Category
+            + New category
           </button>
         </div>
       </div>
 
       {/* Prominent Shortfall / Budget Exceeded Warning */}
       {isBudgetExceeded && (
-        <div style={{
-          background: 'rgba(239, 68, 68, 0.12)',
-          border: '1.5px solid #ef4444',
-          borderRadius: '16px',
-          padding: '16px 20px',
-          margin: '16px 0',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ fontSize: '28px' }}>⚠️</span>
-            <div>
-              <strong style={{ fontSize: '15px', color: '#ef4444', display: 'block' }}>
-                Budget Exceeds Monthly Income!
-              </strong>
-              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-dark)' }}>
-                Your planned budget exceeds your available income by <strong style={{ color: '#ef4444' }}>₹{shortfall.toLocaleString('en-IN')}</strong>. Reduce one or more allocations to continue.
-              </p>
-            </div>
+        <div className="console-warning">
+          <div>
+            <strong>Budget exceeds monthly income</strong>
+            <p>
+              Planned budget is ₹{shortfall.toLocaleString('en-IN')} above available income. Reduce an allocation or auto-rebalance.
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={handleAutoRebalance}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '12px',
-              background: '#ef4444',
-              color: '#fff',
-              border: 'none',
-              fontWeight: 700,
-              fontSize: '12px',
-              cursor: 'pointer'
-            }}
-          >
-            Fix Automatically ⚡
+          <button type="button" className="btn-pill-coral" onClick={handleAutoRebalance}>
+            Fix automatically
           </button>
         </div>
       )}
 
       {/* Income & Budget Overview Cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '14px',
-        margin: '18px 0'
-      }}>
-        {/* Monthly Income Card with Edit Button */}
-        <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #10b981', position: 'relative' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>MONTHLY SALARY / INCOME</span>
-            <button
-              type="button"
-              onClick={() => setShowIncomeModal(true)}
-              style={{
-                background: 'rgba(16, 185, 129, 0.15)',
-                color: '#10b981',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '4px 8px',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer'
-              }}
-            >
-              ✏️ Edit
-            </button>
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#10b981', marginTop: '4px' }}>
-            ₹{monthlyIncome.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Single source of truth</span>
+      <div className="console-stats">
+        <div className="console-stat">
+          <span>Monthly income</span>
+          <strong>₹{monthlyIncome.toLocaleString('en-IN')}</strong>
+          <small>Single source of truth</small>
         </div>
 
-        {/* Total Planned Budget */}
-        <div className="card-soft" style={{ padding: '16px', borderLeft: `4px solid ${isBudgetExceeded ? '#ef4444' : '#6366f1'}` }}>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>TOTAL PLANNED BUDGET</span>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: isBudgetExceeded ? '#ef4444' : '#6366f1', marginTop: '4px' }}>
-            ₹{plannedBudget.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: isBudgetExceeded ? '#ef4444' : 'var(--text-muted)' }}>
-            {isBudgetExceeded ? `Exceeds income by ₹${shortfall.toLocaleString('en-IN')}` : `${((plannedBudget / (monthlyIncome || 1)) * 100).toFixed(0)}% of income allocated`}
-          </span>
+        <div className="console-stat">
+          <span>Total planned budget</span>
+          <strong className={isBudgetExceeded ? 'is-negative' : ''}>₹{plannedBudget.toLocaleString('en-IN')}</strong>
+          <small>
+            {isBudgetExceeded
+              ? `Exceeds income by ₹${shortfall.toLocaleString('en-IN')}`
+              : `${((plannedBudget / (monthlyIncome || 1)) * 100).toFixed(0)}% of income allocated`}
+          </small>
         </div>
 
-        {/* Unallocated Reserve */}
-        <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #0ea5e9' }}>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>UNALLOCATED RESERVE</span>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#0ea5e9', marginTop: '4px' }}>
-            ₹{unallocatedReserve.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Free cash buffer available</span>
+        <div className="console-stat">
+          <span>Unallocated reserve</span>
+          <strong>₹{unallocatedReserve.toLocaleString('en-IN')}</strong>
+          <small>Free cash buffer</small>
         </div>
 
-        {/* Actual Spent This Month */}
-        <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #f59e0b' }}>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>ACTUAL SPENT THIS MONTH</span>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: '#f59e0b', marginTop: '4px' }}>
-            ₹{totalSpent.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+        <div className="console-stat">
+          <span>Actual spent</span>
+          <strong>₹{totalSpent.toLocaleString('en-IN')}</strong>
+          <small>
             {plannedBudget > 0 ? `${((totalSpent / plannedBudget) * 100).toFixed(1)}% of budget used` : 'No budget set'}
-          </span>
+          </small>
         </div>
 
-        {/* Overall Remaining Budget */}
-        <div className="card-soft" style={{ padding: '16px', borderLeft: `4px solid ${remainingBudget >= 0 ? '#10b981' : '#ef4444'}` }}>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>OVERALL REMAINING</span>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: remainingBudget >= 0 ? '#10b981' : '#ef4444', marginTop: '4px' }}>
-            ₹{remainingBudget.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {remainingBudget >= 0 ? 'Within budget limit' : 'Monthly budget deficit'}
-          </span>
+        <div className="console-stat">
+          <span>Overall remaining</span>
+          <strong className={remainingBudget >= 0 ? 'is-positive' : 'is-negative'}>₹{remainingBudget.toLocaleString('en-IN')}</strong>
+          <small>{remainingBudget >= 0 ? 'Within budget limit' : 'Monthly budget deficit'}</small>
         </div>
       </div>
 
       {/* Category Budget Adjustment Table */}
-      <div className="card-soft" style={{ padding: '24px', overflowX: 'auto' }}>
-        <h3 style={{ margin: '0 0 16px', fontSize: '17px', fontWeight: 800, color: 'var(--text-dark)' }}>
-          Category Allocations ({categories.length})
+      <div className="card-soft" style={{ padding: '20px' }}>
+        <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 500, color: 'var(--text-dark)' }}>
+          Category allocations ({categories.length})
         </h3>
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-            Loading categories and budgets...
+            Loading categories and budgets…
           </div>
         ) : categories.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-            No categories found. Click "+ New Category" to create your first one.
+            No categories yet. Use “New category” to create one.
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-            <thead>
-              <tr style={{ borderBottom: '2px solid var(--card-border)', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 700 }}>
-                <th style={{ padding: '12px 14px' }}>Category</th>
-                <th style={{ padding: '12px 14px' }}>Designation</th>
-                <th style={{ padding: '12px 14px' }}>Allocation Mode</th>
-                <th style={{ padding: '12px 14px', width: '180px' }}>Monthly Budget (₹)</th>
-                <th style={{ padding: '12px 14px' }}>Actual Spent</th>
-                <th style={{ padding: '12px 14px' }}>Remaining</th>
-                <th style={{ padding: '12px 14px', minWidth: '150px' }}>Usage</th>
-                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {categories.map(c => {
-                const currentBudget = editingBudgets[c.id] !== undefined ? editingBudgets[c.id] : c.monthly_limit;
-                const spent = c.monthly_spent || 0;
-                const rem = currentBudget - spent;
-                const pct = currentBudget > 0 ? Math.min(100, Math.round((spent / currentBudget) * 100)) : 0;
-                const isOver = currentBudget > 0 && spent > currentBudget;
+          <div className="table-responsive">
+            <table className="adjust-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Budget (₹)</th>
+                  <th>Spent / left</th>
+                  <th>Usage</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {categories.map(c => {
+                  const currentBudget = editingBudgets[c.id] !== undefined ? editingBudgets[c.id] : c.monthly_limit;
+                  const spent = c.monthly_spent || 0;
+                  const rem = currentBudget - spent;
+                  const pct = currentBudget > 0 ? Math.min(100, Math.round((spent / currentBudget) * 100)) : 0;
+                  const isOver = currentBudget > 0 && spent > currentBudget;
 
-                return (
-                  <tr key={c.id} style={{ borderBottom: '1px solid var(--card-border)', transition: 'background 0.2s' }}>
-                    {/* Category Icon & Name */}
-                    <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-dark)' }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                        <span style={{ fontSize: '24px', marginTop: '2px' }}>{c.icon}</span>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                            <strong style={{ fontSize: '14px' }}>{c.name}</strong>
-                            {c.frequency === 'daily' && (
-                              <span style={{ padding: '2px 6px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', fontSize: '10px', fontWeight: 700 }}>
-                                ☀️ Daily
-                              </span>
-                            )}
-                            {c.frequency === 'occasional' && (
-                              <span style={{ padding: '2px 6px', borderRadius: '6px', background: 'rgba(168, 85, 247, 0.15)', color: '#a855f7', fontSize: '10px', fontWeight: 700 }}>
-                                🎯 Occasional
-                              </span>
-                            )}
-                            {c.frequency === 'weekly' && (
-                              <span style={{ padding: '2px 6px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', fontSize: '10px', fontWeight: 700 }}>
-                                📅 Weekly
-                              </span>
-                            )}
-                            {(!c.frequency || c.frequency === 'monthly') && (
-                              <span style={{ padding: '2px 6px', borderRadius: '6px', background: 'rgba(100, 116, 139, 0.15)', color: 'var(--text-muted)', fontSize: '10px', fontWeight: 600 }}>
-                                🗓️ Monthly
-                              </span>
+                  return (
+                    <tr key={c.id}>
+                      {/* Category icon and name */}
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                          <span style={{ fontSize: '18px', lineHeight: 1.3 }}>{c.icon}</span>
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <strong style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-dark)' }}>{c.name}</strong>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleEssential(c)}
+                                title="Toggle essential vs discretionary priority"
+                                className="status-tag"
+                                style={{ cursor: 'pointer', background: 'transparent', border: '1px solid var(--hairline)' }}
+                              >
+                                {c.is_essential ? 'Essential' : 'Discretionary'}
+                              </button>
+                            </div>
+
+                            {c.frequency === 'daily' ? (
+                              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                                Daily · {c.allocation_mode === 'manual' ? 'Manual' : 'Auto'} · limit ₹{c.daily_limit?.toLocaleString() || 0} · today ₹{c.daily_spent?.toLocaleString() || 0} · left{' '}
+                                <span style={{ color: (c.daily_remaining || 0) > 0 ? 'var(--success)' : 'var(--danger)' }}>
+                                  ₹{c.daily_remaining?.toLocaleString() || 0}
+                                </span>
+                              </div>
+                            ) : c.frequency === 'occasional' ? (
+                              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                                Occasional · {c.allocation_mode === 'manual' ? 'Manual' : 'Auto'} · {c.expected_frequency || 'as needed'}
+                                {c.transaction_limit > 0 ? ` · limit/tx ₹${c.transaction_limit.toLocaleString()}` : ''}
+                              </div>
+                            ) : (
+                              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                                {c.frequency === 'weekly' ? 'Weekly' : 'Monthly'} · {c.allocation_mode === 'manual' ? 'Manual' : 'Auto'} · ~₹{Math.round(currentBudget / 30)}/day
+                              </div>
                             )}
                           </div>
-                          
-                          {c.frequency === 'daily' ? (
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                              Limit: <strong>₹{c.daily_limit?.toLocaleString() || 0}</strong> • Today: ₹{c.daily_spent?.toLocaleString() || 0} • Left: <span style={{ color: (c.daily_remaining || 0) > 0 ? '#10b981' : '#ef4444', fontWeight: 700 }}>₹{c.daily_remaining?.toLocaleString() || 0}</span>
-                            </div>
-                          ) : c.frequency === 'occasional' ? (
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                              {c.expected_frequency ? `${c.expected_frequency}` : 'As needed'}{c.transaction_limit > 0 ? ` • Limit/Tx: ₹${c.transaction_limit.toLocaleString()}` : ''}
-                            </div>
-                          ) : (
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                              Daily ~₹{Math.round(currentBudget / 30)}
-                            </div>
-                          )}
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Essential vs Discretionary */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleEssential(c)}
-                        title="Click to toggle Essential vs Discretionary priority"
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: '12px',
-                          border: 'none',
-                          background: c.is_essential ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                          color: c.is_essential ? '#10b981' : '#f59e0b',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {c.is_essential ? '🛡️ Essential' : '✨ Discretionary'}
-                      </button>
-                    </td>
-
-                    {/* Mode (Auto vs Manual) */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <span style={{
-                        padding: '4px 8px',
-                        borderRadius: '8px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        background: 'var(--bg-main)',
-                        color: c.allocation_mode === 'manual' ? '#6366f1' : 'var(--text-muted)',
-                        border: '1px solid var(--card-border)'
-                      }}>
-                        {c.allocation_mode === 'manual' ? '✏️ Manual' : '🤖 Auto'}
-                      </span>
-                    </td>
-
-                    {/* Editable Monthly Budget Input */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>₹</span>
-                        <input
-                          type="number"
-                          step="50"
-                          min="0"
-                          className="form-input"
-                          style={{
-                            padding: '6px 10px',
-                            fontWeight: 700,
-                            color: isOver ? '#ef4444' : 'var(--text-dark)',
-                            borderColor: isOver ? '#ef4444' : 'var(--card-border)'
-                          }}
-                          value={currentBudget}
-                          onChange={(e) => handleBudgetChange(c.id, e.target.value)}
-                        />
-                      </div>
-                    </td>
-
-                    {/* Actual Spent */}
-                    <td style={{ padding: '12px 14px', fontWeight: 600, color: spent > 0 ? 'var(--text-dark)' : 'var(--text-muted)' }}>
-                      ₹{spent.toLocaleString('en-IN')}
-                    </td>
-
-                    {/* Remaining */}
-                    <td style={{ padding: '12px 14px', fontWeight: 700, color: rem >= 0 ? '#10b981' : '#ef4444' }}>
-                      ₹{rem.toLocaleString('en-IN')}
-                    </td>
-
-                    {/* Usage Progress Bar */}
-                    <td style={{ padding: '12px 14px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ flex: 1, height: '8px', borderRadius: '4px', background: 'var(--bg-main)', overflow: 'hidden' }}>
-                          <div style={{
-                            width: `${pct}%`,
-                            height: '100%',
-                            background: isOver ? '#ef4444' : (pct > 80 ? '#f59e0b' : '#10b981'),
-                            borderRadius: '4px'
-                          }} />
+                      {/* Editable monthly budget */}
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>₹</span>
+                          <input
+                            type="number"
+                            step="50"
+                            min="0"
+                            className="form-input budget-input"
+                            style={{ color: isOver ? 'var(--danger)' : 'var(--text-dark)', borderColor: isOver ? 'var(--danger)' : 'var(--input-border)' }}
+                            value={currentBudget}
+                            onChange={(e) => handleBudgetChange(c.id, e.target.value)}
+                          />
                         </div>
-                        <span style={{ fontSize: '11px', fontWeight: 700, minWidth: '36px', color: isOver ? '#ef4444' : 'var(--text-muted)' }}>
-                          {pct}%
-                        </span>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Actions */}
-                    <td style={{ padding: '12px 14px', textAlign: 'right' }}>
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditCategory(c)}
-                          title="Configure Frequency, Daily Limit & Transaction Limits"
-                          style={{
-                            padding: '6px 10px',
-                            borderRadius: '8px',
-                            background: 'rgba(14, 165, 233, 0.15)',
-                            color: '#0ea5e9',
-                            border: '1px solid rgba(14, 165, 233, 0.3)',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          ⚙️ Config
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSaveSingle(c.id)}
-                          style={{
-                            padding: '6px 10px',
-                            borderRadius: '8px',
-                            background: 'rgba(99, 102, 241, 0.15)',
-                            color: '#6366f1',
-                            border: '1px solid rgba(99, 102, 241, 0.3)',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCategory(c.id, c.name)}
-                          style={{
-                            padding: '6px 8px',
-                            borderRadius: '8px',
-                            background: 'rgba(239, 68, 68, 0.1)',
-                            color: '#ef4444',
-                            border: '1px solid rgba(239, 68, 68, 0.25)',
-                            fontSize: '11px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      {/* Spent and remaining */}
+                      <td>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: spent > 0 ? 'var(--text-dark)' : 'var(--text-muted)' }}>
+                          ₹{spent.toLocaleString('en-IN')} spent
+                        </div>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: rem >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                          ₹{rem.toLocaleString('en-IN')} left
+                        </div>
+                      </td>
+
+                      {/* Usage */}
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <div className="usage-track">
+                            <div
+                              className={isOver ? 'is-negative' : (pct > 80 ? 'is-warning' : '')}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: isOver ? 'var(--danger)' : 'var(--text-muted)', minWidth: '28px' }}>
+                            {pct}%
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Actions */}
+                      <td>
+                        <div className="table-actions">
+                          <button
+                            type="button"
+                            className="table-action"
+                            onClick={() => handleOpenEditCategory(c)}
+                            title="Configure frequency, daily limit and transaction limits"
+                          >
+                            Config
+                          </button>
+                          <button
+                            type="button"
+                            className="table-action"
+                            onClick={() => handleSaveSingle(c.id)}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            className="table-action is-danger"
+                            onClick={() => handleDeleteCategory(c.id, c.name)}
+                            aria-label={`Delete ${c.name}`}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -903,7 +720,7 @@ export default function CategoryAdjuster() {
         <div className="modal-backdrop">
           <div className="card-soft modal-card" style={{ maxWidth: '440px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>💰 Update Monthly Income</h3>
+              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px', fontWeight: 500 }}>Update monthly income</h3>
               <button
                 type="button"
                 onClick={() => setShowIncomeModal(false)}
@@ -956,7 +773,7 @@ export default function CategoryAdjuster() {
                   className="btn-pill-coral"
                   style={{ flex: 1, padding: '10px' }}
                 >
-                  Save Income
+                  Save income
                 </button>
               </div>
             </form>
@@ -969,7 +786,7 @@ export default function CategoryAdjuster() {
         <div className="modal-backdrop">
           <div className="card-soft modal-card" style={{ maxWidth: '440px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>🏷️ Add New Category</h3>
+              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px', fontWeight: 500 }}>Add new category</h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
@@ -1022,10 +839,10 @@ export default function CategoryAdjuster() {
                     value={newCat.frequency}
                     onChange={(e) => setNewCat({ ...newCat, frequency: e.target.value })}
                   >
-                    <option value="daily">☀️ Daily (Frequent purchases)</option>
-                    <option value="weekly">📅 Weekly</option>
-                    <option value="monthly">🗓️ Monthly (Regular bills)</option>
-                    <option value="occasional">🎯 Occasional / Irregular</option>
+                    <option value="daily">Daily (frequent purchases)</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly (regular bills)</option>
+                    <option value="occasional">Occasional / irregular</option>
                   </select>
                 </div>
                 <div className="form-group">
@@ -1102,7 +919,7 @@ export default function CategoryAdjuster() {
                       cursor: 'pointer'
                     }}
                   >
-                    🛡️ Essential
+                    Essential
                   </button>
                   <button
                     type="button"
@@ -1118,7 +935,7 @@ export default function CategoryAdjuster() {
                       cursor: 'pointer'
                     }}
                   >
-                    ✨ Discretionary
+                    Discretionary
                   </button>
                 </div>
               </div>
@@ -1149,8 +966,8 @@ export default function CategoryAdjuster() {
         <div className="card-soft" style={{ padding: '24px', marginTop: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: 'var(--text-dark)' }}>
-                📜 Budget Reallocation History ({selectedMonth})
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 500, color: 'var(--text-dark)' }}>
+                Budget reallocation history ({selectedMonth})
               </h3>
               <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
                 Audit trail of budget transfers between categories and emergency buffer. Total planned budget remained preserved.
@@ -1215,9 +1032,8 @@ export default function CategoryAdjuster() {
           <div className="card-soft modal-card" style={{ maxWidth: '520px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '24px' }}>🔄</span>
                 <div>
-                  <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>Reallocate Budget</h3>
+                  <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px', fontWeight: 500 }}>Reallocate budget</h3>
                   <small style={{ color: 'var(--text-muted)' }}>Move money between categories without increasing total budget</small>
                 </div>
               </div>
@@ -1249,7 +1065,7 @@ export default function CategoryAdjuster() {
                       cursor: 'pointer'
                     }}
                   >
-                    🏷️ Another Category
+                    Another category
                   </button>
                   <button
                     type="button"
@@ -1265,7 +1081,7 @@ export default function CategoryAdjuster() {
                       cursor: 'pointer'
                     }}
                   >
-                    🛡️ Emergency Buffer (₹{availableBuffer.toLocaleString()} available)
+                    Emergency buffer (₹{availableBuffer.toLocaleString()} available)
                   </button>
                 </div>
 
@@ -1346,7 +1162,7 @@ export default function CategoryAdjuster() {
                       <div>
                         <div>{src?.icon} {src?.name}: ₹{srcCurr.toLocaleString()} → <span style={{ color: '#ef4444', fontWeight: 700 }}>₹{Math.max(0, srcCurr - amt).toLocaleString()}</span> (-₹{amt.toLocaleString()})</div>
                         <div>{dst?.icon} {dst?.name}: ₹{dstCurr.toLocaleString()} → <span style={{ color: '#10b981', fontWeight: 700 }}>₹{(dstCurr + amt).toLocaleString()}</span> (+₹{amt.toLocaleString()})</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>✨ Net change to total planned budget: <strong>₹0 (Preserved)</strong></div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Net change to total planned budget: <strong>₹0 (preserved)</strong></div>
                       </div>
                     );
                   })()}
@@ -1357,9 +1173,9 @@ export default function CategoryAdjuster() {
 
                     return (
                       <div>
-                        <div>🛡️ Emergency Buffer: ₹{availableBuffer.toLocaleString()} → <span style={{ color: '#ef4444', fontWeight: 700 }}>₹{Math.max(0, availableBuffer - amt).toLocaleString()}</span> (-₹{amt.toLocaleString()})</div>
-                        <div>{dst?.icon} {dst?.name}: ₹{dstCurr.toLocaleString()} → <span style={{ color: '#10b981', fontWeight: 700 }}>₹{(dstCurr + amt).toLocaleString()}</span> (+₹{amt.toLocaleString()})</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>✨ Deducted from dedicated buffer; does not increase income.</div>
+                        <div>Emergency buffer: ₹{availableBuffer.toLocaleString()} → <span style={{ color: 'var(--danger)', fontWeight: 500 }}>₹{Math.max(0, availableBuffer - amt).toLocaleString()}</span> (-₹{amt.toLocaleString()})</div>
+                        <div>{dst?.icon} {dst?.name}: ₹{dstCurr.toLocaleString()} → <span style={{ color: 'var(--success)', fontWeight: 500 }}>₹{(dstCurr + amt).toLocaleString()}</span> (+₹{amt.toLocaleString()})</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Deducted from the buffer; does not increase income.</div>
                       </div>
                     );
                   })()}
@@ -1378,9 +1194,9 @@ export default function CategoryAdjuster() {
                   type="submit"
                   disabled={reallocating}
                   className="btn-pill-coral"
-                  style={{ flex: 1, padding: '10px', background: '#0ea5e9', borderColor: '#0ea5e9' }}
+                  style={{ flex: 1, padding: '10px' }}
                 >
-                  {reallocating ? 'Processing...' : 'Confirm Reallocation 🔄'}
+                  {reallocating ? 'Processing…' : 'Confirm reallocation'}
                 </button>
               </div>
             </form>
@@ -1393,8 +1209,8 @@ export default function CategoryAdjuster() {
         <div className="modal-backdrop">
           <div className="card-soft modal-card" style={{ maxWidth: '480px', width: '90%', padding: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px' }}>
-                ⚙️ Configure {editingCategory.name}
+              <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '18px', fontWeight: 500 }}>
+                Configure {editingCategory.name}
               </h3>
               <button
                 type="button"
@@ -1447,10 +1263,10 @@ export default function CategoryAdjuster() {
                   value={editCategoryForm.frequency}
                   onChange={(e) => setEditCategoryForm({ ...editCategoryForm, frequency: e.target.value })}
                 >
-                  <option value="daily">☀️ Daily (Frequent expenses like coffee, snacks, transport)</option>
-                  <option value="weekly">📅 Weekly</option>
-                  <option value="monthly">🗓️ Monthly (Regular recurring bills)</option>
-                  <option value="occasional">🎯 Occasional / Irregular (Groceries, medical, electronics, gifts)</option>
+                  <option value="daily">Daily (frequent expenses such as coffee, snacks, transport)</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly (regular recurring bills)</option>
+                  <option value="occasional">Occasional / irregular (groceries, medical, electronics, gifts)</option>
                 </select>
               </div>
 
@@ -1515,7 +1331,7 @@ export default function CategoryAdjuster() {
                       cursor: 'pointer'
                     }}
                   >
-                    🛡️ Essential
+                    Essential
                   </button>
                   <button
                     type="button"
@@ -1531,7 +1347,7 @@ export default function CategoryAdjuster() {
                       cursor: 'pointer'
                     }}
                   >
-                    ✨ Discretionary
+                    Discretionary
                   </button>
                 </div>
               </div>
@@ -1549,7 +1365,7 @@ export default function CategoryAdjuster() {
                   className="btn-pill-coral"
                   style={{ flex: 1, padding: '10px' }}
                 >
-                  Save Settings
+                  Save settings
                 </button>
               </div>
             </form>

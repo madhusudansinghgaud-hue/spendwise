@@ -34,7 +34,7 @@ export default function QuotaAlert({ alert, onClose, onRefresh }) {
         category_id: alert.category_id,
         reason: `Exceeded quota on ${alert.category || 'Category'}`
       });
-      toast.success(`🛡️ Absorbed ₹${excess.toFixed(0)} into Buffer Space! Budget protected!`);
+      toast.success(`Absorbed ₹${excess.toFixed(0)} into the buffer. Budget protected.`);
       if (onRefresh) onRefresh();
       onClose();
     } catch (err) {
@@ -75,7 +75,7 @@ export default function QuotaAlert({ alert, onClose, onRefresh }) {
         adjustments
       });
 
-      toast.success(`⚖️ Rebalanced ₹${(excess - remainingToCover).toFixed(0)} across other categories!`);
+      toast.success(`Rebalanced ₹${(excess - remainingToCover).toFixed(0)} across other categories.`);
       if (onRefresh) onRefresh();
       onClose();
     } catch (err) {
@@ -88,98 +88,96 @@ export default function QuotaAlert({ alert, onClose, onRefresh }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal alert-modal" onClick={e => e.stopPropagation()}>
-        {/* Top Animated Header */}
-        <div className="alert-emoji-container">
-          <div className="alert-pulse-ring"></div>
-          <span className="alert-emoji">{isExceeded ? '🚨' : '⚠️'}</span>
-        </div>
-
-        <h2 className="alert-title">
-          {isExceeded ? 'Daily Quota Exceeded!' : 'Approaching Daily Quota!'}
-        </h2>
-
-        <div className="alert-category-badge">
-          <span style={{ fontSize: '24px' }}>{alert.icon || '💰'}</span>
-          <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-dark)' }}>{alert.category}</span>
-        </div>
-
-        <div className="alert-message" style={{ color: 'var(--text-dark)' }}>
-          You've spent <strong style={{ color: 'var(--coral-accent)' }}>₹{alert.spent?.toFixed(0)}</strong> out of your
-          daily limit of <strong>₹{alert.limit?.toFixed(0)}</strong> ({percent}%)
-          {excess > 0 && (
-            <span> — that's <strong style={{ color: 'var(--coral-accent)' }}>₹{excess.toFixed(0)} over</strong> your quota today!</span>
-          )}
-        </div>
-
-        {/* Progress Bar */}
-        <div style={{ margin: '14px 0 20px' }}>
-          <div className="custom-progress-track">
-            <div
-              className="custom-progress-bar coral"
-              style={{ width: `${Math.min(percent, 100)}%` }}
-            />
+      <div className="modal-card alert-console" onClick={e => e.stopPropagation()}>
+        <div className="alert-console-head">
+          <div>
+            <span className="console-label">Daily quota</span>
+            <h3>{isExceeded ? 'Daily quota exceeded' : 'Approaching daily quota'}</h3>
+            <p>
+              {alert.category} · ₹{alert.spent?.toFixed(0)} of ₹{alert.limit?.toFixed(0)} used ({percent}%)
+            </p>
           </div>
-        </div>
-
-        {/* SOLUTION 1: Buffer Money Absorption */}
-        <div className="alert-solution-card buffer-solution">
-          <div className="solution-header">
-            <div className="solution-icon-box coral">🛡️</div>
-            <div>
-              <h4 className="solution-title">Option 1: Absorb with Buffer Money</h4>
-              <p className="solution-desc">
-                Your Buffer Cushion has <strong>₹{bufferAvailable.toFixed(0)}</strong> available today.
-              </p>
-            </div>
-          </div>
-          <button 
-            className="btn-pill-coral" 
-            style={{ width: '100%', marginTop: '10px' }}
-            onClick={handleAbsorbBuffer}
-            disabled={absorbing || bufferAvailable <= 0}
-          >
-            {absorbing ? 'Absorbing...' : `🛡️ Absorb ₹${excess.toFixed(0)} into Buffer Fund`}
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close">
+            ✕
           </button>
         </div>
 
-        {/* SOLUTION 2: Category Rebalancing */}
-        {rebalanceList && rebalanceList.length > 0 && (
-          <div className="alert-solution-card rebalance-solution">
-            <div className="solution-header">
-              <div className="solution-icon-box navy">⚖️</div>
-              <div>
-                <h4 className="solution-title">Option 2: Adjust Other Categories</h4>
-                <p className="solution-desc">
-                  Reduce other category daily allowances so your total daily spend stays within budget:
-                </p>
-              </div>
+        <div className="alert-console-body">
+          <div className="alert-preview is-single">
+            <div>
+              <span>Spent today</span>
+              <span className="table-amount">₹{alert.spent?.toFixed(0)}</span>
             </div>
-
-            <div className="rebalance-donor-chips">
-              {rebalanceList.map((cand) => (
-                <div key={cand.id} className="donor-chip">
-                  <span>{cand.icon} {cand.name}</span>
-                  <span className="donor-available">₹{cand.available?.toFixed(0)} available</span>
-                  <span className="donor-cut">-₹{cand.suggested_cut?.toFixed(0)}</span>
-                </div>
-              ))}
+            <div>
+              <span>Daily limit</span>
+              <span className="table-amount">₹{alert.limit?.toFixed(0)}</span>
             </div>
+            <div>
+              <span>{excess > 0 ? 'Over limit' : 'Remaining'}</span>
+              <span className={`table-amount ${excess > 0 ? 'is-negative' : 'is-positive'}`}>
+                ₹{(excess > 0 ? excess : Math.max(0, alert.limit - alert.spent)).toFixed(0)}
+              </span>
+            </div>
+          </div>
 
-            <button 
-              className="btn-pill-navy" 
-              style={{ width: '100%', marginTop: '12px' }}
-              onClick={handleApplyRebalance}
-              disabled={rebalancing}
+          <div className="console-budget-track" style={{ marginBottom: '20px' }}>
+            <div
+              className={percent >= 100 ? 'is-negative' : ''}
+              style={{ width: `${Math.min(percent, 100)}%` }}
+            />
+          </div>
+
+          <div className="alert-option" style={{ marginBottom: '12px' }}>
+            <div className="alert-option-head">
+              <h4>Absorb with buffer money</h4>
+              <p>
+                The buffer cushion has ₹{bufferAvailable.toFixed(0)} available today.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-pill-coral"
+              onClick={handleAbsorbBuffer}
+              disabled={absorbing || bufferAvailable <= 0}
             >
-              {rebalancing ? 'Applying...' : '⚖️ Auto-Rebalance Categories for Today'}
+              {absorbing ? 'Absorbing…' : `Absorb ₹${excess.toFixed(0)} into buffer`}
             </button>
           </div>
-        )}
 
-        {/* Footer Actions */}
-        <div className="alert-footer-actions">
-          <button className="btn-secondary" style={{ flex: 1 }} onClick={onClose}>
+          {rebalanceList && rebalanceList.length > 0 && (
+            <div className="alert-option">
+              <div className="alert-option-head">
+                <h4>Adjust other categories</h4>
+                <p>
+                  Reduce other category daily allowances so total daily spend stays within budget.
+                </p>
+              </div>
+
+              <div className="alert-preview is-single">
+                {rebalanceList.map((cand) => (
+                  <div key={cand.id}>
+                    <span>{cand.icon ? `${cand.icon} ` : ''}{cand.name}</span>
+                    <span className="table-amount">
+                      ₹{cand.available?.toFixed(0)} available · −₹{cand.suggested_cut?.toFixed(0)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="btn-pill-navy"
+                onClick={handleApplyRebalance}
+                disabled={rebalancing}
+              >
+                {rebalancing ? 'Applying…' : 'Auto-rebalance categories for today'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="alert-console-foot">
+          <button type="button" className="btn-secondary" onClick={onClose}>
             Dismiss
           </button>
         </div>

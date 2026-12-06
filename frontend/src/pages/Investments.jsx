@@ -34,7 +34,7 @@ function InvestmentModal({ plan, onClose, onSave }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" style={{ maxWidth: '500px' }} onClick={e => e.stopPropagation()}>
-        <div className="modal-title">📈 {plan ? 'Edit' : 'Set Up'} Investment Plan</div>
+        <div className="modal-title">{plan ? 'Edit investment plan' : 'Set up investment plan'}</div>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label">Plan Name</label>
@@ -94,34 +94,34 @@ function InvestmentModal({ plan, onClose, onSave }) {
           {/* Live Preview */}
           {form.monthly_salary && form.investment_target && (
             <div style={{
-              background: 'linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.05))',
-              border: '1px solid rgba(99,102,241,0.2)',
-              borderRadius: '12px',
+              background: 'var(--table-row-hover)',
+              border: '1px solid var(--hairline)',
+              borderRadius: '8px',
               padding: '16px',
               marginBottom: '20px'
             }}>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>Preview</div>
+              <div className="console-label" style={{ marginBottom: '12px' }}>Preview</div>
               <div style={{ display: 'flex', gap: '16px' }}>
-                <div style={{ flex: 1, textAlign: 'center' }}>
-                  <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--accent-light)' }}>₹{form.investment_target}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>💰 Invest</div>
+                <div style={{ flex: 1 }}>
+                  <div className="table-amount" style={{ fontSize: '20px' }}>₹{form.investment_target}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Invest</div>
                 </div>
-                <div style={{ flex: 1, textAlign: 'center' }}>
-                  <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--success)' }}>₹{spending_budget.toFixed(0)}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>🛒 Spend</div>
+                <div style={{ flex: 1 }}>
+                  <div className="table-amount" style={{ fontSize: '20px' }}>₹{spending_budget.toFixed(0)}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Spend</div>
                 </div>
-                <div style={{ flex: 1, textAlign: 'center' }}>
-                  <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--warning)' }}>{savings_rate}%</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>📊 Save Rate</div>
+                <div style={{ flex: 1 }}>
+                  <div className="table-amount" style={{ fontSize: '20px' }}>{savings_rate}%</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Savings rate</div>
                 </div>
               </div>
             </div>
           )}
 
           <div style={{ display: 'flex', gap: '12px' }}>
-            <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-              {plan ? 'Update' : 'Activate'} Plan 🚀
+            <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={onClose}>Cancel</button>
+            <button type="submit" className="btn-pill-coral" style={{ flex: 1 }}>
+              {plan ? 'Update plan' : 'Activate plan'}
             </button>
           </div>
         </form>
@@ -151,7 +151,7 @@ export default function Investments() {
   const handleSave = async (form) => {
     try {
       await investmentsApi.create(form);
-      toast.success('Investment plan activated! 🚀');
+      toast.success('Investment plan activated');
       setShowModal(false);
       fetchPlan();
     } catch (e) {
@@ -169,66 +169,61 @@ export default function Investments() {
       <div className="page-header">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <div className="page-title">Investments 📈</div>
-            <div className="page-subtitle">Plan your savings and investment goals</div>
+            <span className="eyebrow">Investments</span>
+            <div className="page-title">Investments</div>
+            <div className="page-subtitle">Plan savings and investment goals.</div>
           </div>
-          <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-            {plan ? '✏️ Edit Plan' : '➕ Set Up Plan'}
+          <button className="btn-pill-coral" onClick={() => setShowModal(true)}>
+            {plan ? 'Edit plan' : 'Set up plan'}
           </button>
         </div>
       </div>
 
       {!plan ? (
-        <div className="card" style={{ textAlign: 'center', padding: '60px 40px' }}>
-          <div style={{ fontSize: '64px', marginBottom: '16px' }}>📈</div>
-          <div style={{ fontSize: '22px', fontWeight: 700, marginBottom: '8px' }}>No Investment Plan Yet</div>
+        <div className="card console-empty-card" style={{ textAlign: 'center', padding: '60px 40px' }}>
+          <div style={{ fontSize: '22px', fontWeight: 500, marginBottom: '8px', color: 'var(--text-dark)' }}>No investment plan yet</div>
           <div style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-            Set up your salary and investment goal to get started
+            Set a salary and investment goal to get started.
           </div>
-          <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-            🚀 Create Investment Plan
+          <button className="btn-pill-coral" onClick={() => setShowModal(true)}>
+            Create investment plan
           </button>
         </div>
       ) : (
         <>
           {/* Main Plan Card */}
           <div style={{ marginBottom: '24px' }}>
-            <div className="card" style={{
-              background: 'linear-gradient(135deg, rgba(99,102,241,0.1), rgba(168,85,247,0.08))',
-              borderColor: 'rgba(99,102,241,0.2)',
-              marginBottom: '20px'
-            }}>
+            <div className="card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
                 <div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: '4px' }}>Active Plan</div>
-                  <div style={{ fontSize: '24px', fontWeight: 700 }}>{plan.name}</div>
+                  <span className="console-label">Active plan</span>
+                  <div style={{ fontSize: '24px', fontWeight: 500, color: 'var(--text-dark)' }}>{plan.name}</div>
                   <span className="badge badge-accent" style={{ marginTop: '6px' }}>{plan.investment_type}</span>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Savings Rate</div>
-                  <div style={{ fontSize: '40px', fontWeight: 800, color: 'var(--accent-light)' }}>
+                  <span className="console-label">Savings rate</span>
+                  <div className="console-figure" style={{ fontSize: '40px' }}>
                     {plan.savings_rate.toFixed(1)}%
                   </div>
                 </div>
               </div>
 
               {/* Budget Breakdown */}
-              <div style={{ display: 'flex', gap: '16px' }}>
+              <div style={{ display: 'flex', gap: '12px' }}>
                 {[
-                  { label: '💼 Salary', value: plan.monthly_salary, color: 'var(--text-primary)' },
-                  { label: '📈 Invest', value: plan.investment_target, color: 'var(--accent-light)' },
-                  { label: '🛒 Spend Budget', value: spendBudget, color: 'var(--success)' },
+                  { label: 'Salary', value: plan.monthly_salary, tone: '' },
+                  { label: 'Invest', value: plan.investment_target, tone: 'pos' },
+                  { label: 'Spend budget', value: spendBudget, tone: '' },
                 ].map(item => (
                   <div key={item.label} style={{
                     flex: 1,
                     padding: '16px',
-                    background: 'var(--navy-soft)',
-                    borderRadius: '12px',
-                    border: '1px solid var(--border)',
-                    textAlign: 'center'
+                    background: 'var(--table-row-hover)',
+                    borderRadius: '8px',
+                    border: '1px solid var(--hairline)',
                   }}>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px' }}>{item.label}</div>
-                    <div style={{ fontSize: '22px', fontWeight: 700, color: item.color, fontFamily: 'Space Grotesk' }}>
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '6px' }}>{item.label}</div>
+                    <div className={`table-amount ${item.tone === 'pos' ? 'is-positive' : ''}`} style={{ fontSize: '20px' }}>
                       ₹{item.value.toFixed(0)}
                     </div>
                   </div>
@@ -254,33 +249,29 @@ export default function Investments() {
             <div className="grid-2">
               {[
                 {
-                  icon: '🎯',
-                  title: '50/30/20 Rule',
+                  index: '01',
+                  title: '50/30/20 rule',
                   body: `Your plan: ${(100 - investPct).toFixed(0)}% spending, ${investPct.toFixed(0)}% investing. Ideal: 50% needs, 30% wants, 20% savings.`,
-                  color: 'rgba(99,102,241,0.08)'
                 },
                 {
-                  icon: '📅',
-                  title: 'Annual Projection',
-                  body: `If you invest ₹${plan.investment_target.toFixed(0)}/month, you'll save ₹${(plan.investment_target * 12).toFixed(0)} per year!`,
-                  color: 'rgba(16,185,129,0.08)'
+                  index: '02',
+                  title: 'Annual projection',
+                  body: `If you invest ₹${plan.investment_target.toFixed(0)} per month, you save ₹${(plan.investment_target * 12).toFixed(0)} per year.`,
                 },
                 {
-                  icon: '💡',
-                  title: 'Smart Tip',
-                  body: 'Set up an auto-debit for your SIP on salary day so you pay yourself first before spending.',
-                  color: 'rgba(245,158,11,0.08)'
+                  index: '03',
+                  title: 'Auto-debit',
+                  body: 'Set up an auto-debit for your SIP on salary day so you pay yourself first.',
                 },
                 {
-                  icon: '📊',
-                  title: '10-Year Goal',
-                  body: `At 12% annual returns, ₹${plan.investment_target}/month could grow to ₹${(plan.investment_target * 12 * ((Math.pow(1.01, 120) - 1) / 0.01)).toFixed(0)} in 10 years!`,
-                  color: 'rgba(168,85,247,0.08)'
+                  index: '04',
+                  title: 'Ten-year goal',
+                  body: `At 12% annual returns, ₹${plan.investment_target}/month could grow to ₹${(plan.investment_target * 12 * ((Math.pow(1.01, 120) - 1) / 0.01)).toFixed(0)} in 10 years.`,
                 },
               ].map(tip => (
-                <div key={tip.title} className="card" style={{ background: tip.color, borderColor: 'var(--border)' }}>
-                  <div style={{ fontSize: '28px', marginBottom: '8px' }}>{tip.icon}</div>
-                  <div style={{ fontWeight: 600, marginBottom: '6px' }}>{tip.title}</div>
+                <div key={tip.title} className="card console-tip-card">
+                  <span className="console-tip-index">{tip.index}</span>
+                  <div style={{ fontWeight: 500, marginBottom: '4px', color: 'var(--text-dark)' }}>{tip.title}</div>
                   <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{tip.body}</div>
                 </div>
               ))}

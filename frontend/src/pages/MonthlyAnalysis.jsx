@@ -38,8 +38,7 @@ function MonthlyHistoryTab({ availableMonths, onSelectMonth }) {
   if (history.length === 0) {
     return (
       <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>
-        <div style={{ fontSize: '48px', marginBottom: '12px' }}>📭</div>
-        <p>No monthly data yet. Start adding income, expenses, and investments to see history here.</p>
+        <p>No monthly data yet. Add income, expenses and investments to see history here.</p>
       </div>
     );
   }
@@ -75,7 +74,7 @@ function MonthlyHistoryTab({ availableMonths, onSelectMonth }) {
       {/* History Table */}
       <div className="card-soft" style={{ padding: 0, overflowX: 'auto' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--card-border)' }}>
-          <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-dark)' }}>📅 Month-by-Month History</h3>
+          <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-dark)', fontWeight: 500 }}>Month-by-month history</h3>
           <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
             Click any month to view detailed analysis. Previous months are read-only and immutable.
           </p>
@@ -128,7 +127,7 @@ function MonthlyHistoryTab({ availableMonths, onSelectMonth }) {
                     background: row.is_settled ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
                     color: row.is_settled ? '#10b981' : '#f59e0b'
                   }}>
-                    {row.is_settled ? '✅ Settled' : '⏳ Pending'}
+                    {row.is_settled ? 'Settled' : 'Pending'}
                   </span>
                 </td>
                 <td style={{ padding: '12px 16px', textAlign: 'center' }}>
@@ -182,14 +181,14 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
 
   const handleSettleMonth = async () => {
     if (data?.summary?.is_settled) {
-      toast('This month was already settled into savings.', { icon: 'ℹ️' });
+      toast('This month was already settled into savings.');
       return;
     }
     try {
       setSettling(true);
       const res = await savingsApi.settleMonth({ month_year: selectedMonth });
       if (res.data.status === 'already_settled') {
-        toast(res.data.message, { icon: 'ℹ️' });
+        toast(res.data.message);
       } else {
         toast.success(res.data.message);
       }
@@ -204,7 +203,7 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
   const copySummary = () => {
     if (data?.summary?.summary_text) {
       navigator.clipboard.writeText(data.summary.summary_text);
-      toast.success('Financial summary copied to clipboard! 📋');
+      toast.success('Financial summary copied to clipboard');
     }
   };
 
@@ -246,23 +245,21 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
           </select>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" className="btn-pill-coral" onClick={copySummary}>
-            📋 Copy Report
+          <button type="button" className="btn-pill-navy" onClick={copySummary}>
+            Copy report
           </button>
           {!summary.is_settled && summary.remaining > 0 && (
             <button
               type="button"
               onClick={handleSettleMonth}
               disabled={settling}
-              style={{ background: '#10b981', color: '#fff', border: 'none', borderRadius: '24px', padding: '10px 18px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+              className="btn-pill-coral"
             >
-              {settling ? 'Saving…' : `🏦 Add ₹${fmt(summary.positive_leftover)} to Savings`}
+              {settling ? 'Saving…' : `Add ₹${fmt(summary.positive_leftover)} to savings`}
             </button>
           )}
           {summary.is_settled && (
-            <span style={{ padding: '10px 16px', borderRadius: '24px', background: 'rgba(16,185,129,0.15)', color: '#10b981', fontSize: '12px', fontWeight: 700 }}>
-              ✅ Settled into Savings
-            </span>
+            <span className="status-tag tag-done">Settled into savings</span>
           )}
         </div>
       </div>
@@ -271,9 +268,9 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       <div className="card-soft" style={{ padding: '22px', marginBottom: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
           <div>
-            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--coral-accent)', textTransform: 'uppercase', letterSpacing: '1px' }}>EXECUTIVE SUMMARY</span>
-            <h2 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-dark)', margin: '4px 0 0' }}>
-              {data.month_label} Financial Statement
+            <span className="eyebrow">Executive summary</span>
+            <h2 style={{ fontSize: '22px', fontWeight: 500, color: 'var(--text-dark)', margin: '4px 0 0' }}>
+              {data.month_label} statement
             </h2>
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -282,7 +279,7 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
             </span>
             {summary.over_budget_count > 0 && (
               <span style={{ padding: '5px 12px', borderRadius: '14px', background: 'rgba(239,68,68,0.15)', color: '#ef4444', fontSize: '12px', fontWeight: 700 }}>
-                ⚠️ {summary.over_budget_count} Over Budget
+                {summary.over_budget_count} over budget
               </span>
             )}
           </div>
@@ -293,17 +290,16 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       </div>
 
       {/* 4 Pillar Metrics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '24px' }}>
+      <div className="console-stats" style={{ marginBottom: '24px' }}>
         {[
-          { label: '1. TOTAL INCOME',      val: summary.income,      pct: null,                                               color: '#10b981' },
-          { label: '2. TOTAL EXPENSES',     val: summary.expenses,    pct: summary.income > 0 ? (summary.expenses / summary.income * 100).toFixed(1) + '% of income' : null, color: '#ef4444' },
-          { label: '3. TOTAL INVESTMENTS',  val: summary.investments, pct: summary.income > 0 ? (summary.investments / summary.income * 100).toFixed(1) + '% invested' : null, color: '#6366f1' },
-          { label: '4. TOTAL SAVED',        val: summary.savings,     pct: null,                                               color: '#f59e0b' },
-        ].map(({ label, val, pct, color }) => (
-          <div key={label} className="card-soft" style={{ padding: '18px', borderLeft: `4px solid ${color}` }}>
-            <span style={{ fontSize: '11px', color, fontWeight: 700, textTransform: 'uppercase' }}>{label}</span>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-dark)', marginTop: '4px' }}>₹{fmt(val)}</div>
-            {pct && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{pct}</span>}
+          { label: 'Total income',      val: summary.income, },
+          { label: 'Total expenses',    val: summary.expenses, },
+          { label: 'Total investments', val: summary.investments, },
+          { label: 'Total saved',       val: summary.savings, },
+        ].map(({ label, val }) => (
+          <div key={label} className="console-stat">
+            <span>{label}</span>
+            <strong>₹{fmt(val)}</strong>
           </div>
         ))}
       </div>
@@ -312,18 +308,18 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       {(summary.highest_category || (data.over_budget_categories || []).length > 0) && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px', marginBottom: '20px' }}>
           {summary.highest_category && (
-            <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #f59e0b', display: 'flex', gap: '12px', alignItems: 'center' }}>
-              <span style={{ fontSize: '28px' }}>{summary.highest_category.icon}</span>
+            <div className="card-soft" style={{ padding: '16px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <span style={{ fontSize: '24px' }}>{summary.highest_category.icon}</span>
               <div>
-                <span style={{ fontSize: '11px', color: '#f59e0b', fontWeight: 700, textTransform: 'uppercase' }}>🏆 Highest Spend Category</span>
-                <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-dark)', marginTop: '2px' }}>{summary.highest_category.name}</div>
+                <span className="console-label">Highest spend category</span>
+                <div style={{ fontSize: '16px', fontWeight: 500, color: 'var(--text-dark)', marginTop: '2px' }}>{summary.highest_category.name}</div>
                 <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>₹{fmt(summary.highest_category.spent)} spent ({summary.highest_category.percentage}% of expenses)</div>
               </div>
             </div>
           )}
           {(data.over_budget_categories || []).length > 0 && (
-            <div className="card-soft" style={{ padding: '16px', borderLeft: '4px solid #ef4444' }}>
-              <span style={{ fontSize: '11px', color: '#ef4444', fontWeight: 700, textTransform: 'uppercase' }}>⚠️ Over-Budget Categories</span>
+            <div className="card-soft" style={{ padding: '16px' }}>
+              <span className="console-label">Over-budget categories</span>
               <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {data.over_budget_categories.map(c => (
                   <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
@@ -340,7 +336,7 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       {/* Charts: Category Pie + Financial Flow Bar */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px', marginBottom: '24px' }}>
         <div className="card-soft" style={{ padding: '20px' }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>🍩 Expense Distribution</h3>
+          <h3 style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 500 }}>Expense distribution</h3>
           <p style={{ margin: '0 0 16px', fontSize: '11px', color: 'var(--text-muted)' }}>Share of total spend per category</p>
           {catChartData.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '50px 0', color: 'var(--text-muted)', fontSize: '13px' }}>No expenses recorded for this month.</div>
@@ -360,7 +356,7 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
         </div>
 
         <div className="card-soft" style={{ padding: '20px' }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>📊 Financial Flow</h3>
+          <h3 style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 500 }}>Financial flow</h3>
           <p style={{ margin: '0 0 16px', fontSize: '11px', color: 'var(--text-muted)' }}>Income vs Expenses vs Investments vs Savings</p>
           <div style={{ width: '100%', height: 250 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -380,7 +376,7 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       {/* Budget vs Actual chart */}
       {cats.length > 0 && (
         <div className="card-soft" style={{ padding: '20px', marginBottom: '24px' }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>🎯 Budget vs. Actual Spend</h3>
+          <h3 style={{ margin: '0 0 4px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 500 }}>Budget vs. actual spend</h3>
           <p style={{ margin: '0 0 16px', fontSize: '11px', color: 'var(--text-muted)' }}>Category-wise budget allocation vs realized spend</p>
           <div style={{ width: '100%', height: 270 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -400,12 +396,12 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       {/* Investments Breakdown */}
       {invBreakdown.length > 0 && (
         <div className="card-soft" style={{ padding: '20px', marginBottom: '24px' }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>📈 Investment Breakdown</h3>
+          <h3 style={{ margin: '0 0 16px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 500 }}>Investment breakdown</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
             {invBreakdown.map((inv) => (
-              <div key={inv.type} className="card-soft" style={{ padding: '14px', borderLeft: '4px solid #6366f1', background: 'rgba(99,102,241,0.04)' }}>
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#6366f1' }}>{inv.type}</span>
-                <div style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-dark)', marginTop: '4px' }}>₹{fmt(inv.amount)}</div>
+              <div key={inv.type} className="card-soft" style={{ padding: '14px' }}>
+                <span className="console-label">{inv.type}</span>
+                <div style={{ fontSize: '20px', fontWeight: 500, color: 'var(--text-dark)', marginTop: '4px' }}>₹{fmt(inv.amount)}</div>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{inv.percentage}% of total invested</span>
               </div>
             ))}
@@ -416,7 +412,7 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       {/* Category-Wise Details Table */}
       <div className="card-soft" style={{ padding: 0, overflowX: 'auto', marginBottom: '24px' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--card-border)' }}>
-          <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '15px', fontWeight: 700 }}>📋 Category-Wise Breakdown</h3>
+          <h3 style={{ margin: 0, color: 'var(--text-dark)', fontSize: '15px', fontWeight: 500 }}>Category-wise breakdown</h3>
         </div>
         <table className="custom-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -462,8 +458,8 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
       {/* Month-over-Month Comparison */}
       {data.comparison && (
         <div className="card-soft" style={{ padding: '20px', marginBottom: '24px' }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>
-            🔄 vs. Previous Month ({data.comparison.prev_month})
+          <h3 style={{ margin: '0 0 16px', fontSize: '15px', color: 'var(--text-dark)', fontWeight: 500 }}>
+            Versus previous month ({data.comparison.prev_month})
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
             {[
@@ -475,12 +471,12 @@ function AnalysisReportTab({ selectedMonth, availableMonths, onMonthChange }) {
               const isGood = positive ? val >= 0 : val <= 0;
               const color  = val === 0 ? 'var(--text-muted)' : (isGood ? '#10b981' : '#ef4444');
               return (
-                <div key={label} className="card-soft" style={{ padding: '14px', borderLeft: `4px solid ${color}` }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>{label.toUpperCase()}</span>
-                  <div style={{ fontSize: '18px', fontWeight: 800, color, marginTop: '4px' }}>
+                <div key={label} className="card-soft" style={{ padding: '14px' }}>
+                  <span className="console-metric-label">{label}</span>
+                  <div style={{ fontSize: '18px', fontWeight: 500, color, marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
                     {val >= 0 ? '+' : '-'}₹{fmt(Math.abs(val))}
                   </div>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>vs prev month</span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>vs previous month</span>
                 </div>
               );
             })}
@@ -512,40 +508,28 @@ export default function MonthlyAnalysis() {
   };
 
   const tabs = [
-    { id: 'report',  label: '📈 Monthly Report'  },
-    { id: 'history', label: '📅 Monthly History' },
+    { id: 'report',  label: 'Monthly report'  },
+    { id: 'history', label: 'Monthly history' },
   ];
 
   return (
     <div className="page-container">
       {/* Page Header */}
       <div style={{ marginBottom: '20px' }}>
-        <span style={{ fontSize: '12px', color: 'var(--coral-accent)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-          ANALYTICS
-        </span>
-        <h1 className="page-title" style={{ margin: '4px 0 6px' }}>Monthly Financial Analysis</h1>
+        <span className="eyebrow">Analytics</span>
+        <h1 className="page-title" style={{ margin: '4px 0 6px' }}>Monthly analysis</h1>
         <p className="page-subtitle">
-          Detailed monthly reports, investment breakdowns, savings tracking, and month-over-month comparisons
+          Monthly reports, investment breakdowns, savings tracking and month-over-month comparisons.
         </p>
       </div>
 
       {/* Tab Bar */}
-      <div style={{ display: 'flex', gap: '4px', background: 'var(--card-bg)', padding: '4px', borderRadius: '16px', border: '1px solid var(--card-border)', marginBottom: '24px', width: 'fit-content' }}>
+      <div className="console-filter-tabs" style={{ width: 'fit-content', marginBottom: '24px' }}>
         {tabs.map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            style={{
-              background: activeTab === tab.id ? 'var(--coral-accent)' : 'transparent',
-              color: activeTab === tab.id ? '#fff' : 'var(--text-muted)',
-              border: 'none',
-              borderRadius: '12px',
-              padding: '8px 18px',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
+            className={activeTab === tab.id ? 'is-active' : ''}
           >
             {tab.label}
           </button>

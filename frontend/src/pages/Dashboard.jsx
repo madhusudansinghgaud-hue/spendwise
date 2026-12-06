@@ -1,9 +1,14 @@
 import { useState, useEffect } from 'react';
 import { dashboardApi } from '../api';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, CartesianGrid } from 'recharts';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import Icon from '../components/Icon';
+
+function money(value) {
+  return `₹${Math.abs(value || 0).toLocaleString('en-IN')}`;
+}
 
 export default function Dashboard() {
   const { user, theme, toggleTheme, setShowProfileModal } = useAuth();
@@ -38,367 +43,258 @@ export default function Dashboard() {
     return (
       <div className="loading-container">
         <div className="spinner"></div>
-        <p>Loading SpendWise Dashboard...</p>
+        <p>Loading dashboard…</p>
       </div>
     );
   }
 
-  // Core financial figures
-  const income    = data.monthly_income    || 0;
-  const expenses  = data.monthly_expenses  || 0;
+  const income = data.monthly_income || 0;
+  const expenses = data.monthly_expenses || 0;
   const investments = data.monthly_investments || 0;
-  const remaining = data.remaining_amount !== undefined ? data.remaining_amount : (income - expenses - investments);
+  const remaining = data.remaining_amount !== undefined ? data.remaining_amount : income - expenses - investments;
   const totalSavings = data.total_savings || 0;
 
-  // Flow distribution percentages
-  const spentPct    = income > 0 ? Math.min(100, (expenses    / income) * 100) : 0;
+  const spentPct = income > 0 ? Math.min(100, (expenses / income) * 100) : 0;
   const investedPct = income > 0 ? Math.min(100 - spentPct, (investments / income) * 100) : 0;
   const remainingPct = Math.max(0, 100 - spentPct - investedPct);
 
-  const trendData = (data.trend || []).map(t => ({ label: t.date, spend: t.amount }));
+  const trendData = (data.trend || []).map((t) => ({ label: t.date, spend: t.amount }));
+  const overBudgetCats = (data.category_summary || []).filter((c) => c.exceeded);
 
-  const overBudgetCats = (data.category_summary || []).filter(c => c.exceeded);
+  const metrics = [
+    { label: 'Income', value: income, note: 'received this month', tone: 'pos' },
+    { label: 'Expenses', value: expenses, note: income > 0 ? `${Math.round((expenses / income) * 100)}% of income` : 'total spending', tone: 'neg' },
+    { label: 'Invested', value: investments, note: 'SIP, stocks and wealth', tone: 'neutral' },
+    { label: 'Savings', value: totalSavings, note: 'lifetime accumulated', tone: 'neutral' },
+  ];
 
   return (
     <div className="dashboard-page">
-
-      {/* ── Top Header ── */}
-      <header className="dash-top-header" style={{ marginBottom: '20px' }}>
+      <header className="dash-top-header">
         <div>
-          <span style={{ fontSize: '12px', color: 'var(--coral-accent)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-            OVERVIEW
-          </span>
-          <h1 className="dash-page-title" style={{ margin: '2px 0 0' }}>
-            Financial Dashboard
-          </h1>
+          <span className="eyebrow">Overview · {monthName} {yearNum}</span>
+          <h1 className="dash-page-title">Financial console</h1>
         </div>
 
         <div className="dash-header-actions">
-          <button type="button" className="dash-theme-btn" onClick={toggleTheme}
-            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}>
-            {theme === 'dark' ? '🌙' : '☀️'}
-          </button>
-
-          <button type="button" className="dash-profile-chip-btn" onClick={() => setShowProfileModal(true)}>
-            <span className="chip-avatar">{user?.avatar || '👨‍💻'}</span>
-            <span className="chip-name">{user?.display_name || 'Hunter'}</span>
+          <button
+            type="button"
+            className="dash-theme-btn"
+            onClick={toggleTheme}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
           </button>
 
           <div className="dash-date-badge">
-            <span>📅 {monthName} {yearNum}</span>
+            {monthName.slice(0, 3).toUpperCase()} {yearNum}
           </div>
 
           <button
+            type="button"
+            className="dash-profile-chip-btn"
+            onClick={() => setShowProfileModal(true)}
+            title="Edit profile"
+          >
+            <span className="chip-avatar">{(user?.display_name || 'SW').slice(0, 2).toUpperCase()}</span>
+            <span className="chip-name">{user?.display_name || 'Profile'}</span>
+          </button>
+
+          <button
+            type="button"
             className="dash-bell-btn"
             onClick={() => setShowNotifications(!showNotifications)}
-            title="Budget Alerts"
+            title="Budget alerts"
           >
-            <span>🔔</span>
-            {overBudgetCats.length > 0 && (
-              <span className="bell-red-badge">{overBudgetCats.length}</span>
-            )}
+            <Icon name="bell" size={16} />
+            {overBudgetCats.length > 0 && <span className="bell-red-badge">{overBudgetCats.length}</span>}
           </button>
         </div>
       </header>
 
-      {/* ── Notifications Popover ── */}
       {showNotifications && (
         <div className="notifications-popover">
           <div className="popover-header">
-            <strong>Budget Alerts ({overBudgetCats.length})</strong>
-            <button onClick={() => setShowNotifications(false)}>✕</button>
+            <span>Budget alerts · {overBudgetCats.length}</span>
+            <button type="button" onClick={() => setShowNotifications(false)} aria-label="Close">✕</button>
           </div>
           {overBudgetCats.length > 0 ? (
             overBudgetCats.map((cat, i) => (
               <div key={i} className="popover-item alert">
-                <span>{cat.icon}</span>
                 <div>
-                  <strong>{cat.name} Budget Exceeded!</strong>
-                  <p>Spent ₹{cat.monthly_spent?.toLocaleString('en-IN')} / Budget ₹{cat.monthly_limit?.toLocaleString('en-IN')} (+₹{cat.excess?.toLocaleString('en-IN')} over)</p>
+                  <strong>{cat.name} over budget</strong>
+                  <p>
+                    {money(cat.monthly_spent)} spent of {money(cat.monthly_limit)} · {money(cat.excess)} over
+                  </p>
                 </div>
               </div>
             ))
           ) : (
             <div className="popover-item clean">
-              <span>✅</span>
-              <p>All categories are within monthly budgets!</p>
+              <p>All categories are within their monthly budgets.</p>
             </div>
           )}
         </div>
       )}
 
-      {/* ── Hero Welcome Banner ── */}
-      <section className="dash-hero-banner" style={{ padding: '20px 24px', margin: '0 0 20px', borderRadius: '18px' }}>
-        <div className="hero-text-content">
-          <span className="hero-greeting">Welcome back, {user?.display_name || 'Hunter'} 👋</span>
-          <h2 className="hero-heading" style={{ fontSize: '21px', margin: '6px 0 10px' }}>
+      <section className="console-readout">
+        <div className="console-readout-main">
+          <span className="console-label">Unallocated · {monthName}</span>
+          <div className={`console-figure ${remaining < 0 ? 'is-negative' : ''}`}>
+            {remaining < 0 ? '−' : ''}{money(remaining)}
+          </div>
+          <p className="console-note">
             {remaining >= 0
-              ? `₹${remaining.toLocaleString('en-IN')} unallocated this month`
-              : `Monthly deficit: ₹${Math.abs(remaining).toLocaleString('en-IN')} over budget`}
-          </h2>
-          <div className="hero-subtags">
-            <span className="hero-pill-tag">📅 {monthName} {yearNum}</span>
-            {overBudgetCats.length > 0 && (
-              <span className="hero-pill-tag" style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>
-                ⚠️ {overBudgetCats.length} category budget{overBudgetCats.length > 1 ? 's' : ''} exceeded
-              </span>
-            )}
-            {remaining > 0 && (
-              <span className="hero-pill-tag" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>
-                ✨ ₹{remaining.toLocaleString('en-IN')} can be saved
-              </span>
-            )}
+              ? 'Available after expenses and investments this month.'
+              : 'Monthly deficit — spending has passed income.'}
+          </p>
+          <div className="console-allocation">
+            <div className="console-allocation-track">
+              <div style={{ width: `${spentPct}%`, background: 'var(--danger)' }} title={`Expenses ${spentPct.toFixed(0)}%`} />
+              <div style={{ width: `${investedPct}%`, background: 'var(--text-muted)' }} title={`Invested ${investedPct.toFixed(0)}%`} />
+              <div style={{ width: `${remainingPct}%`, background: 'var(--accent-solid)' }} title={`Unallocated ${remainingPct.toFixed(0)}%`} />
+            </div>
+            <div className="console-allocation-legend">
+              <span><i style={{ background: 'var(--danger)' }} />Spent {spentPct.toFixed(0)}%</span>
+              <span><i style={{ background: 'var(--text-muted)' }} />Invested {investedPct.toFixed(0)}%</span>
+              <span><i style={{ background: 'var(--accent-solid)' }} />Unallocated {remainingPct.toFixed(0)}%</span>
+            </div>
           </div>
-        </div>
-        <div className="hero-illustration-box" style={{ fontSize: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          💹
-        </div>
-      </section>
-
-      {/* ── 5 Core Financial Pillars ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '20px' }}>
-
-        {/* Income */}
-        <div className="card-soft" style={{ padding: '18px', borderLeft: '4px solid #10b981' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '10px', color: '#10b981', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>💰 INCOME</span>
-            <span style={{ fontSize: '16px' }}>📥</span>
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-dark)', marginTop: '6px' }}>
-            ₹{income.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Received this month</span>
         </div>
 
-        {/* Expenses */}
-        <div className="card-soft" style={{ padding: '18px', borderLeft: '4px solid #ef4444' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '10px', color: '#ef4444', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>💸 EXPENSES</span>
-            <span style={{ fontSize: '16px' }}>📤</span>
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-dark)', marginTop: '6px' }}>
-            ₹{expenses.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {income > 0 ? `${((expenses / income) * 100).toFixed(0)}% of income` : 'Total spending'}
-          </span>
-        </div>
-
-        {/* Investments */}
-        <div className="card-soft" style={{ padding: '18px', borderLeft: '4px solid #6366f1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '10px', color: '#6366f1', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>🎯 INVESTED</span>
-            <span style={{ fontSize: '16px' }}>📈</span>
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-dark)', marginTop: '6px' }}>
-            ₹{investments.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>SIP, Stocks & Wealth</span>
-        </div>
-
-        {/* Savings Vault */}
-        <div className="card-soft" style={{ padding: '18px', borderLeft: '4px solid #f59e0b' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '10px', color: '#f59e0b', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>🏦 SAVINGS</span>
-            <span style={{ fontSize: '16px' }}>🛡️</span>
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-dark)', marginTop: '6px' }}>
-            ₹{totalSavings.toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Lifetime accumulated</span>
-        </div>
-
-        {/* Remaining */}
-        <div className="card-soft" style={{
-          padding: '18px',
-          borderLeft: `4px solid ${remaining >= 0 ? '#10b981' : '#ef4444'}`,
-          background: remaining >= 0 ? 'rgba(16,185,129,0.04)' : 'rgba(239,68,68,0.04)'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '10px', color: remaining >= 0 ? '#10b981' : '#ef4444', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              ⚖️ REMAINING
-            </span>
-            <span style={{ fontSize: '16px' }}>{remaining >= 0 ? '✨' : '⚠️'}</span>
-          </div>
-          <div style={{ fontSize: '24px', fontWeight: 800, color: remaining >= 0 ? '#10b981' : '#ef4444', marginTop: '6px' }}>
-            {remaining >= 0 ? '' : '-'}₹{Math.abs(remaining).toLocaleString('en-IN')}
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {remaining >= 0 ? 'Income − Spend − Invest' : 'Monthly Deficit'}
-          </span>
-        </div>
-      </div>
-
-      {/* ── Income Flow Distribution Bar ── */}
-      <div className="card-soft" style={{ padding: '14px 20px', marginBottom: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-dark)' }}>
-            Monthly Income Allocation
-          </span>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Spent {spentPct.toFixed(0)}% · Invested {investedPct.toFixed(0)}% · Unallocated {remainingPct.toFixed(0)}%
-          </span>
-        </div>
-        <div style={{ height: '10px', borderRadius: '6px', background: 'var(--bg-main)', display: 'flex', overflow: 'hidden', border: '1px solid var(--card-border)' }}>
-          <div style={{ width: `${spentPct}%`, background: '#ef4444', transition: 'width 0.5s' }} title={`Expenses: ${spentPct.toFixed(1)}%`} />
-          <div style={{ width: `${investedPct}%`, background: '#6366f1', transition: 'width 0.5s' }} title={`Investments: ${investedPct.toFixed(1)}%`} />
-          <div style={{ width: `${remainingPct}%`, background: '#10b981', transition: 'width 0.5s' }} title={`Unallocated: ${remainingPct.toFixed(1)}%`} />
-        </div>
-        <div style={{ display: 'flex', gap: '14px', marginTop: '6px', flexWrap: 'wrap' }}>
-          {[['#ef4444','Expenses'], ['#6366f1','Invested'], ['#10b981','Unallocated']].map(([c, l]) => (
-            <div key={l} style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--text-muted)' }}>
-              <div style={{ width: '8px', height: '8px', borderRadius: '2px', background: c }} />
-              {l}
+        <div className="console-readout-side">
+          {metrics.map((metric) => (
+            <div className="console-metric" key={metric.label}>
+              <span className="console-metric-label">{metric.label}</span>
+              <span className={`console-metric-value ${metric.tone === 'neg' ? 'is-negative' : ''}`}>{money(metric.value)}</span>
+              <span className="console-metric-note">{metric.note}</span>
             </div>
           ))}
         </div>
+      </section>
+
+      <div className="console-actions">
+        <Link to="/transactions" className="btn-pill-coral">
+          <Icon name="plus" size={14} /> Add expense
+        </Link>
+        <Link to="/transactions" className="btn-pill-navy">Log income</Link>
+        <Link to="/transactions" className="btn-pill-navy">Add investment</Link>
+        <span className="console-actions-spacer" />
+        <Link to="/budget" className="console-text-link">Budgets <Icon name="arrowRight" size={13} /></Link>
+        <Link to="/analysis" className="console-text-link">Analysis <Icon name="arrowRight" size={13} /></Link>
       </div>
 
-      {/* ── Quick Action Pills ── */}
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '24px' }}>
-        <Link to="/transactions" className="btn-pill-coral" style={{ textDecoration: 'none' }}>
-          + Add Expense
-        </Link>
-        <Link to="/transactions" style={{ textDecoration: 'none', background: '#10b981', color: '#fff', borderRadius: '24px', padding: '10px 18px', fontSize: '13px', fontWeight: 600 }}>
-          + Log Income
-        </Link>
-        <Link to="/transactions" style={{ textDecoration: 'none', background: '#6366f1', color: '#fff', borderRadius: '24px', padding: '10px 18px', fontSize: '13px', fontWeight: 600 }}>
-          + Investment
-        </Link>
-        <Link to="/budget" style={{ textDecoration: 'none', background: 'var(--card-bg)', color: 'var(--text-dark)', border: '1px solid var(--card-border)', borderRadius: '24px', padding: '10px 18px', fontSize: '13px', fontWeight: 600 }}>
-          📊 Category Budgets
-        </Link>
-        <Link to="/savings" style={{ textDecoration: 'none', background: 'var(--card-bg)', color: 'var(--text-dark)', border: '1px solid var(--card-border)', borderRadius: '24px', padding: '10px 18px', fontSize: '13px', fontWeight: 600 }}>
-          💰 Savings Vault
-        </Link>
-        <Link to="/analysis" style={{ textDecoration: 'none', background: 'var(--card-bg)', color: 'var(--text-dark)', border: '1px solid var(--card-border)', borderRadius: '24px', padding: '10px 18px', fontSize: '13px', fontWeight: 600 }}>
-          🔍 Monthly Analysis
-        </Link>
-      </div>
-
-      {/* ── 2-Column: Trend Chart + Category Health ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-
-        {/* 7-Day Spending Trend */}
-        <div className="card-soft" style={{ padding: '20px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+      <div className="console-grid">
+        <section className="card-soft console-card console-chart-card">
+          <div className="console-card-head">
             <div>
-              <h3 style={{ margin: 0, fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>7-Day Spending Trend</h3>
-              <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>Daily expenses over the past week</p>
+              <h2 className="section-title">Seven-day spend</h2>
+              <p className="section-subtitle">Daily expenses, last week</p>
             </div>
-            <Link to="/transactions" style={{ fontSize: '12px', color: 'var(--coral-accent)', textDecoration: 'none', fontWeight: 600 }}>
-              All →
-            </Link>
+            <Link to="/transactions" className="console-text-link">All <Icon name="arrowRight" size={13} /></Link>
           </div>
-          <div style={{ width: '100%', height: 200 }}>
+          <div className="console-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={trendData}>
-                <XAxis dataKey="label" stroke="#82869e" fontSize={11} tickLine={false} />
-                <YAxis stroke="#82869e" fontSize={11} tickLine={false} tickFormatter={(v) => `₹${v}`} />
-                <Tooltip formatter={(val) => [`₹${val.toLocaleString('en-IN')}`, 'Spent']} />
-                <Bar dataKey="spend" radius={[8, 8, 2, 2]}>
+              <BarChart data={trendData} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--hairline)" />
+                <XAxis dataKey="label" stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v}`} />
+                <Tooltip
+                  cursor={{ fill: 'var(--table-row-hover)' }}
+                  formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Spent']}
+                />
+                <Bar dataKey="spend" radius={[3, 3, 0, 0]} maxBarSize={28}>
                   {trendData.map((_, idx) => (
-                    <Cell key={idx} fill={idx === trendData.length - 1 ? 'var(--coral-accent)' : '#6366f1'} />
+                    <Cell key={idx} fill={idx === trendData.length - 1 ? 'var(--accent-solid)' : 'var(--text-muted)'} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
 
-        {/* Category Budget Health */}
-        <div className="card-soft" style={{ padding: '20px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <section className="card-soft console-card">
+          <div className="console-card-head">
             <div>
-              <h3 style={{ margin: 0, fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>Category Budget Health</h3>
-              <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>Monthly spend vs. allocated limits</p>
+              <h2 className="section-title">Budget health</h2>
+              <p className="section-subtitle">Monthly spend against limits</p>
             </div>
-            <Link to="/budget" style={{ fontSize: '12px', color: 'var(--coral-accent)', textDecoration: 'none', fontWeight: 600 }}>
-              Adjust →
-            </Link>
+            <Link to="/budget" className="console-text-link">Adjust <Icon name="arrowRight" size={13} /></Link>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {(data.category_summary || []).filter(c => c.monthly_limit > 0).slice(0, 6).map((cat) => {
+
+          <div className="console-budget-list">
+            {(data.category_summary || []).filter((c) => c.monthly_limit > 0).slice(0, 6).map((cat) => {
               const spent = cat.monthly_spent || 0;
               const limit = cat.monthly_limit || 0;
-              const pct   = limit > 0 ? (spent / limit) * 100 : 0;
-              const exc   = limit > 0 && spent > limit;
+              const pct = limit > 0 ? (spent / limit) * 100 : 0;
+              const exc = limit > 0 && spent > limit;
               return (
-                <div key={cat.id} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                    <span style={{ color: 'var(--text-dark)', fontWeight: 600 }}>{cat.icon} {cat.name}</span>
-                    <span style={{ color: exc ? '#ef4444' : 'var(--text-muted)', fontWeight: 600 }}>
-                      ₹{spent.toLocaleString('en-IN')} / ₹{limit.toLocaleString('en-IN')}
+                <div className="console-budget-row" key={cat.id}>
+                  <div className="console-budget-line">
+                    <span className="console-budget-name">{cat.name}</span>
+                    <span className={`console-budget-value ${exc ? 'is-negative' : ''}`}>
+                      {money(spent)} <span>/ {money(limit)}</span>
                     </span>
                   </div>
-                  <div style={{ height: '5px', borderRadius: '3px', background: 'var(--bg-main)', overflow: 'hidden' }}>
-                    <div style={{
-                      width: `${Math.min(100, pct)}%`,
-                      height: '100%',
-                      background: exc ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#10b981',
-                      borderRadius: '3px'
-                    }} />
+                  <div className="console-budget-track">
+                    <div
+                      className={exc ? 'is-negative' : pct >= 80 ? 'is-warning' : ''}
+                      style={{ width: `${Math.min(100, pct)}%` }}
+                    />
                   </div>
                 </div>
               );
             })}
-            {(data.category_summary || []).filter(c => c.monthly_limit > 0).length === 0 && (
-              <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                No budgets set yet. <Link to="/budget" style={{ color: 'var(--coral-accent)' }}>Set up budgets →</Link>
-              </div>
+            {(data.category_summary || []).filter((c) => c.monthly_limit > 0).length === 0 && (
+              <p className="console-empty">
+                No budgets set. <Link to="/budget">Set up budgets</Link>
+              </p>
             )}
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* ── Recent Activity ── */}
-      <div className="card-soft" style={{ padding: 0, overflowX: 'auto' }}>
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--card-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <section className="card-soft console-card console-table-card">
+        <div className="console-card-head">
           <div>
-            <h3 style={{ margin: 0, fontSize: '15px', color: 'var(--text-dark)', fontWeight: 700 }}>Recent Activity</h3>
-            <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>Latest expenses recorded</p>
+            <h2 className="section-title">Recent activity</h2>
+            <p className="section-subtitle">Latest expenses recorded</p>
           </div>
-          <Link to="/transactions" style={{ fontSize: '12px', color: 'var(--coral-accent)', textDecoration: 'none', fontWeight: 700 }}>
-            View All →
-          </Link>
+          <Link to="/transactions" className="console-text-link">View all <Icon name="arrowRight" size={13} /></Link>
         </div>
-        <table className="custom-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th style={{ padding: '11px 16px', textAlign: 'left' }}>Item</th>
-              <th style={{ padding: '11px 16px', textAlign: 'left' }}>Category</th>
-              <th style={{ padding: '11px 16px', textAlign: 'left' }}>Date</th>
-              <th style={{ padding: '11px 16px', textAlign: 'right' }}>Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(!data.recent_transactions || data.recent_transactions.length === 0) ? (
+        <div className="table-responsive">
+          <table className="custom-table">
+            <thead>
               <tr>
-                <td colSpan="4" style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                  No transactions yet. <Link to="/transactions" style={{ color: 'var(--coral-accent)' }}>Add your first expense →</Link>
-                </td>
+                <th>Item</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th className="align-right">Amount</th>
               </tr>
-            ) : (
-              data.recent_transactions.slice(0, 6).map((tx) => (
-                <tr key={tx.id} style={{ borderBottom: '1px solid var(--card-border)' }}>
-                  <td style={{ padding: '11px 16px' }}>
-                    <strong style={{ color: 'var(--text-dark)', fontSize: '13px' }}>{tx.title}</strong>
-                  </td>
-                  <td style={{ padding: '11px 16px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                    {tx.icon} {tx.category}
-                  </td>
-                  <td style={{ padding: '11px 16px', color: 'var(--text-muted)', fontSize: '12px' }}>
-                    {new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                  </td>
-                  <td style={{ padding: '11px 16px', textAlign: 'right', fontWeight: 700, color: '#ef4444', fontSize: '13px' }}>
-                    -₹{tx.amount.toLocaleString('en-IN')}
+            </thead>
+            <tbody>
+              {(!data.recent_transactions || data.recent_transactions.length === 0) ? (
+                <tr>
+                  <td colSpan="4" className="console-empty-cell">
+                    No transactions yet. <Link to="/transactions">Add your first expense</Link>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                data.recent_transactions.slice(0, 6).map((tx) => (
+                  <tr key={tx.id}>
+                    <td className="console-strong">{tx.title}</td>
+                    <td>{tx.category}</td>
+                    <td className="console-muted">
+                      {new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    </td>
+                    <td className="table-amount coral align-right">−{money(tx.amount)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

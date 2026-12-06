@@ -20,32 +20,10 @@ function AppContent() {
 
   if (loading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '16px',
-        background: 'var(--bg-main)',
-        color: 'var(--text-dark)',
-        fontFamily: 'Inter, sans-serif'
-      }}>
-        <div style={{
-          width: '56px',
-          height: '56px',
-          borderRadius: '18px',
-          background: 'linear-gradient(135deg, #6366f1, #a855f7)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '28px',
-          boxShadow: '0 10px 25px rgba(99,102,241,0.4)',
-          animation: 'pulse 1.5s infinite'
-        }}>
-          ⚡
-        </div>
-        <p style={{ fontWeight: 600, fontSize: '15px' }}>Loading SpendWise...</p>
+      <div className="app-boot">
+        <span className="app-boot-mark">SW</span>
+        <p className="app-boot-label">Loading workspace</p>
+        <span className="app-boot-bar"><span /></span>
       </div>
     );
   }
@@ -96,12 +74,12 @@ export default function App() {
             style: {
               background: 'var(--card-bg)',
               color: 'var(--text-dark)',
-              border: '1px solid var(--card-border)',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
-              borderRadius: '16px',
-              fontSize: '14px',
-              fontFamily: 'Inter, sans-serif',
-              fontWeight: 500
+              border: '1px solid var(--hairline)',
+              boxShadow: 'none',
+              borderRadius: '8px',
+              fontSize: '13px',
+              fontFamily: 'var(--font-body)',
+              fontWeight: 400
             }
           }}
         />

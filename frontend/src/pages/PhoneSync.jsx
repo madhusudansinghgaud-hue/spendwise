@@ -42,12 +42,12 @@ export default function PhoneSync() {
       const res = await expensesApi.webhook({ sms: testSms, sender: 'Phone-Test' }, webhookSecret.trim());
       setTestResult(res.data);
       if (res.data.status === 'success') {
-        toast.success(`🎉 Expense auto-recorded: ₹${res.data.expense.amount} for ${res.data.expense.category}!`);
+        toast.success(`Expense recorded: ₹${res.data.expense.amount} for ${res.data.expense.category}`);
         if (res.data.alert) {
-          toast.error(`⚠️ Quota exceeded for ${res.data.alert.category}! Check alert modal.`, { duration: 5000 });
+          toast.error(`Quota exceeded for ${res.data.alert.category}.`, { duration: 5000 });
         }
       } else if (res.data.status === 'duplicate') {
-        toast('This transaction was already recorded — duplicates are blocked. ✅');
+        toast('This transaction was already recorded. Duplicates are blocked.');
       } else {
         toast('Message received but not recognized as a debit transaction.');
       }
@@ -64,9 +64,10 @@ export default function PhoneSync() {
       {/* Page Header */}
       <div className="page-header-row">
         <div>
-          <h1 className="page-title">📱 Phone Auto-SMS Sync</h1>
+          <span className="eyebrow">Phone sync</span>
+          <h1 className="page-title">Phone sync</h1>
           <p className="page-subtitle">
-            Turn SpendWise into a 100% automated expense tracker. Connect your Android phone via webhook so every UPI payment logs immediately without typing a word!
+            Connect an Android phone through a webhook so UPI payments log without typing.
           </p>
         </div>
       </div>
@@ -74,12 +75,12 @@ export default function PhoneSync() {
       {/* Webhook URL Banner */}
       <div className="card-soft hero-webhook-card">
         <div className="webhook-badge-row">
-          <span className="badge-tag coral">ACTIVE WEBHOOK ENDPOINT</span>
-          <span className="badge-pill-outline">LAN Accessible</span>
+          <span className="badge-tag coral">Active webhook</span>
+          <span className="badge-pill-outline">Live</span>
         </div>
-        <h3 style={{ margin: '12px 0 6px', color: 'var(--text-dark)', fontSize: '18px' }}>Your Webhook URL</h3>
+        <h3 style={{ margin: '12px 0 6px', color: 'var(--text-dark)', fontSize: '18px', fontWeight: 500 }}>Webhook URL</h3>
         <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '14px' }}>
-          This is the private endpoint on your network that accepts SMS transaction alerts from your phone automation app.
+          The endpoint that accepts SMS transaction alerts from your phone automation app.
         </p>
 
         <div className="webhook-copy-box">
@@ -88,10 +89,10 @@ export default function PhoneSync() {
             className="btn-copy-code"
             onClick={() => {
               navigator.clipboard.writeText(webhookUrl);
-              toast.success('Webhook URL copied to clipboard! 📋');
+              toast.success('Webhook URL copied');
             }}
           >
-            📋 Copy URL
+            Copy URL
           </button>
         </div>
       </div>
@@ -99,9 +100,9 @@ export default function PhoneSync() {
       {/* Live Test Simulator */}
       <div className="phone-sync-grid">
         <div className="card-soft">
-          <h3 className="section-title">⚡ Live Webhook Simulator</h3>
+          <h3 className="section-title">Webhook simulator</h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '16px' }}>
-            Test the live auto-detection right now by sending a sample bank SMS to the webhook.
+            Send a sample bank SMS to test auto-detection.
           </p>
 
           <div className="sample-sms-chips">
@@ -118,7 +119,7 @@ export default function PhoneSync() {
           </div>
 
           <div className="form-group" style={{ marginTop: '14px' }}>
-            <label className="form-label">Incoming SMS Body</label>
+            <label className="form-label">Incoming SMS body</label>
             <textarea 
               className="form-input form-textarea"
               rows="3"
@@ -129,7 +130,7 @@ export default function PhoneSync() {
           </div>
 
           <div className="form-group" style={{ marginTop: '14px' }}>
-            <label className="form-label">Webhook Secret (optional)</label>
+            <label className="form-label">Webhook secret <span className="optional">optional</span></label>
             <input
               className="form-input"
               type="password"
@@ -155,7 +156,7 @@ export default function PhoneSync() {
             onClick={handleTestWebhook}
             disabled={testing}
           >
-            {testing ? 'Sending to Webhook...' : '🚀 Test Webhook Ingestion'}
+            {testing ? 'Sending…' : 'Test webhook ingestion'}
           </button>
 
           {/* Result view */}
@@ -167,10 +168,10 @@ export default function PhoneSync() {
               <p style={{ fontSize: '13px', margin: '6px 0', color: 'var(--text-dark)' }}>{testResult.message}</p>
               {testResult.alert && (
                 <div className="alert-inline-warning">
-                  ⚠️ <strong>Quota Alert Triggered:</strong> {testResult.alert.category} exceeded limit by ₹{testResult.alert.excess}!
+                  <strong>Quota alert:</strong> {testResult.alert.category} exceeded limit by ₹{testResult.alert.excess}.
                   {testResult.alert.buffer_available > 0 && (
                     <div style={{ marginTop: '4px', fontSize: '12px' }}>
-                      🛡️ Buffer Space available to absorb: ₹{testResult.alert.buffer_available}
+                      Buffer available to absorb: ₹{testResult.alert.buffer_available}
                     </div>
                   )}
                 </div>
@@ -181,9 +182,9 @@ export default function PhoneSync() {
 
         {/* 3-Step Setup Guide */}
         <div className="card-soft">
-          <h3 className="section-title">📲 3-Step Android Setup (MacroDroid / Tasker)</h3>
-          <p style={{ color: '#82869e', fontSize: '13px', marginBottom: '16px' }}>
-            Takes under 2 minutes to set up on any Android phone (Zero coding needed):
+          <h3 className="section-title">Android setup</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '16px' }}>
+            MacroDroid or Tasker, under two minutes, no coding.
           </p>
 
           <div className="guide-steps-list">
@@ -218,104 +219,39 @@ export default function PhoneSync() {
             </div>
           </div>
 
-          <div className="pwa-phone-tip" style={{
-            background: 'rgba(99,102,241,0.08)',
-            border: '1px solid rgba(99,102,241,0.25)',
-            borderRadius: '16px',
-            padding: '16px',
-            marginTop: '16px'
-          }}>
-            <strong style={{ fontSize: '14px', color: '#6366f1', display: 'block', marginBottom: '8px' }}>
-              📱 Open SpendWise on your Phone (Anywhere):
+          <div className="console-hint-box" style={{ marginTop: '16px' }}>
+            <strong style={{ display: 'block', marginBottom: '8px', color: 'var(--text-dark)', fontWeight: 500, fontSize: '13px' }}>
+              Open SpendWise on your phone
             </strong>
-            <p style={{ fontSize: '12px', color: 'var(--text-dark)', marginBottom: '10px', lineHeight: 1.5 }}>
-              Use your secure HTTPS Cloudflare Tunnel (works on any 4G/5G mobile data or Wi-Fi):
+            <p style={{ fontSize: '12px', color: 'var(--text-body)', marginBottom: '10px', lineHeight: 1.5 }}>
+              Use this app URL from any Wi-Fi or mobile network:
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-              <code style={{
-                flex: 1,
-                background: 'var(--bg-main)',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--card-border)',
-                color: 'var(--text-dark)',
-                fontSize: '12px',
-                wordBreak: 'break-all'
-              }}>
-                {typeof window !== 'undefined' ? window.location.origin : ''}
+              <code className="webhook-code" style={{ flex: 1, padding: '8px 10px', wordBreak: 'break-all' }}>
+                {appUrl || window.location.href}
               </code>
               <button
                 type="button"
+                className="btn-pill-navy"
                 onClick={() => {
-                  const url = typeof window !== 'undefined' ? window.location.origin : '';
-                  navigator.clipboard.writeText(url);
-                  toast.success('Mobile URL copied! 📋');
-                }}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  background: '#6366f1',
-                  color: '#fff',
-                  border: 'none',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap'
+                  navigator.clipboard.writeText(appUrl || window.location.href);
+                  toast.success('App URL copied');
                 }}
               >
-                Copy Link
+                Copy
               </button>
             </div>
 
-            <div style={{
-              background: 'var(--bg-main)',
-              padding: '10px 12px',
-              borderRadius: '10px',
-              border: '1px dashed var(--card-border)',
-              marginBottom: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px'
-            }}>
-              <div>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#10b981', display: 'block' }}>
-                  📶 Current app URL (works on this network/deploy):
-                </span>
-                <span style={{ fontSize: '12px', color: 'var(--text-dark)', fontFamily: 'monospace' }}>
-                  {appUrl || 'Open from deployed URL'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(appUrl || window.location.href);
-                  toast.success('App URL copied! 📋');
-                }}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  background: 'rgba(16, 185, 129, 0.15)',
-                  color: '#10b981',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                Copy URL
-              </button>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <img 
-                src="/phone-qr.png" 
-                alt="Scan to open on phone" 
-                style={{ width: '84px', height: '84px', borderRadius: '10px', border: '1px solid var(--card-border)' }} 
+            <div className="console-hint" style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
+              <img
+                src="/phone-qr.png"
+                alt="Scan to open on phone"
+                style={{ width: '84px', height: '84px', borderRadius: '6px', border: '1px solid var(--hairline)' }}
               />
               <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                <strong>📷 Scan with Phone Camera:</strong>
+                <strong style={{ color: 'var(--text-dark)', fontWeight: 500 }}>Scan with your phone camera</strong>
                 <br />
-                Point your camera at this QR code to open SpendWise instantly, then tap <strong>"Add to Home Screen"</strong> or <strong>"Install App"</strong>!
+                Open SpendWise, then use Add to Home Screen or Install App.
               </div>
             </div>
           </div>

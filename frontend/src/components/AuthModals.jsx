@@ -35,10 +35,7 @@ export function ProfileModal() {
     <div className="modal-overlay" onClick={() => setShowProfileModal(false)}>
       <div className="modal-card profile-modal-card" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '24px' }}>✨</span>
-            <h3 style={{ margin: 0 }}>Customize Profile & Avatar</h3>
-          </div>
+          <h3 style={{ margin: 0 }}>Profile</h3>
           <button className="modal-close-btn" onClick={() => setShowProfileModal(false)}>✕</button>
         </div>
 
@@ -105,14 +102,14 @@ export function ProfileModal() {
                 className={`theme-pill-btn ${theme === 'dark' ? 'active' : ''}`}
                 onClick={() => { if (theme !== 'dark') toggleTheme(); }}
               >
-                🌙 Dark Theme (Recommended)
+                Dark
               </button>
               <button
                 type="button"
                 className={`theme-pill-btn ${theme === 'light' ? 'active' : ''}`}
                 onClick={() => { if (theme !== 'light') toggleTheme(); }}
               >
-                ☀️ Light Theme
+                Light
               </button>
             </div>
           </div>
@@ -128,14 +125,14 @@ export function ProfileModal() {
                 setShowLoginModal(true);
               }}
             >
-              🔄 Switch or Login Account
+              Switch account
             </button>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button type="button" className="btn-secondary" onClick={() => setShowProfileModal(false)}>
                 Cancel
               </button>
               <button type="submit" className="btn-pill-coral">
-                Save Profile
+                Save profile
               </button>
             </div>
           </div>
@@ -171,10 +168,7 @@ export function LoginModal() {
     <div className="modal-overlay" onClick={() => setShowLoginModal(false)}>
       <div className="modal-card profile-modal-card" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '24px' }}>🔐</span>
-            <h3 style={{ margin: 0 }}>{isRegisterMode ? 'Create New Profile' : 'SpendWise Login'}</h3>
-          </div>
+          <h3 style={{ margin: 0 }}>{isRegisterMode ? 'New profile' : 'Log in'}</h3>
           <button className="modal-close-btn" onClick={() => setShowLoginModal(false)}>✕</button>
         </div>
 
@@ -221,7 +215,7 @@ export function LoginModal() {
               Cancel
             </button>
             <button type="submit" className="btn-pill-coral">
-              🚀 Enter SpendWise
+              Enter SpendWise
             </button>
           </div>
         </form>

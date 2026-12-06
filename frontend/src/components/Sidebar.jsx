@@ -1,51 +1,54 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Icon from './Icon';
 
 const navItems = [
-  { path: '/', icon: '🏛️', label: 'Dashboard' },
-  { path: '/transactions', icon: '💳', label: 'Transactions' },
-  { path: '/budget', icon: '📊', label: 'Budget Adjuster' },
-  { path: '/investments', icon: '📈', label: 'Investments' },
-  { path: '/savings', icon: '💰', label: 'Savings Vault' },
-  { path: '/analysis', icon: '🔍', label: 'Monthly Analysis' },
-  { path: '/buffer', icon: '🛡️', label: 'Buffer Space' },
-  { path: '/sync', icon: '📱', label: 'Phone Sync' },
+  { path: '/', icon: 'dashboard', label: 'Dashboard' },
+  { path: '/transactions', icon: 'transactions', label: 'Transactions' },
+  { path: '/budget', icon: 'budget', label: 'Budget' },
+  { path: '/investments', icon: 'investments', label: 'Investments' },
+  { path: '/savings', icon: 'savings', label: 'Savings' },
+  { path: '/analysis', icon: 'analysis', label: 'Analysis' },
+  { path: '/buffer', icon: 'buffer', label: 'Buffer' },
+  { path: '/sync', icon: 'sync', label: 'Phone sync' },
 ];
 
-// Mobile bottom nav: 5 most important routes
 const mobileNavItems = [
-  navItems[0], // Dashboard
-  navItems[1], // Transactions
-  navItems[2], // Budget Adjuster
-  navItems[3], // Investments
-  navItems[4], // Savings
+  navItems[0],
+  navItems[1],
+  navItems[2],
+  navItems[3],
+  navItems[4],
 ];
+
+function initials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'SW';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function Sidebar() {
   const location = useLocation();
-  const { user, theme, toggleTheme, setShowProfileModal, setShowLoginModal, logoutUser } = useAuth();
+  const { user, theme, toggleTheme, setShowProfileModal, logoutUser } = useAuth();
 
   return (
     <>
-      {/* Desktop & Tablet Sidebar */}
       <aside className="main-app-sidebar">
-        {/* User Profile Avatar at Top (Clickable to customize) */}
-        <div 
-          className="sidebar-profile-box clickable" 
+        <div
+          className="sidebar-profile-box clickable"
           onClick={() => setShowProfileModal(true)}
-          title="Click to customize avatar and name"
+          title="Edit profile"
         >
-          <div className="sidebar-avatar-circle">
-            <span role="img" aria-label="avatar">{user?.avatar || '👨‍💻'}</span>
-          </div>
+          <div className="sidebar-avatar-circle">{initials(user?.display_name)}</div>
           <div className="sidebar-profile-info">
-            <h4 className="sidebar-user-name">{user?.display_name || 'My Profile'}</h4>
-            <span className="sidebar-user-role">{user?.role_title || 'Smart Budgeter'}</span>
+            <h4 className="sidebar-user-name">{user?.display_name || 'My profile'}</h4>
+            <span className="sidebar-user-role">{user?.role_title || 'Smart budgeter'}</span>
           </div>
-          <span className="profile-edit-badge" title="Edit Profile">✏️</span>
         </div>
 
-        {/* Navigation Items */}
+        <span className="sidebar-section-label">Workspace</span>
+
         <nav className="sidebar-nav-list">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
@@ -56,56 +59,48 @@ export default function Sidebar() {
                 className={`sidebar-nav-link ${isActive ? 'active-coral-pill' : ''}`}
                 title={item.label}
               >
-                <span className="sidebar-link-icon">{item.icon}</span>
+                <Icon name={item.icon} size={17} className="sidebar-link-icon" />
                 <span className="sidebar-link-label">{item.label}</span>
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Theme Toggle & Login Switcher in Sidebar Footer */}
         <div className="sidebar-footer">
           <div className="sidebar-theme-row">
-            <button 
+            <button
               type="button"
               className="sidebar-action-btn"
               onClick={toggleTheme}
-              title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
-              <span>{theme === 'dark' ? '🌙 Dark' : '☀️ Light'}</span>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />
+              <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
             </button>
-            <button 
+            <button
               type="button"
               className="sidebar-action-btn"
               onClick={logoutUser}
-              title="Switch or Create Profile"
+              title="Switch profile"
             >
-              <span>🚪 Switch</span>
+              <Icon name="switch" size={14} />
+              <span>Switch</span>
             </button>
           </div>
 
-          <div className="sidebar-logout-btn" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="version-tag">SpendWise v2.0</span>
+          <div className="sidebar-logout-btn">
+            <span className="version-tag">v2.0</span>
             <button
               type="button"
               onClick={logoutUser}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--coral-accent)',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                padding: '2px 6px'
-              }}
+              className="sidebar-new-profile"
             >
-              + New Profile
+              New profile
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Mobile Floating Bottom Bar — 5 key tabs */}
       <nav className="mobile-bottom-nav">
         {mobileNavItems.map((item) => {
           const isActive = location.pathname === item.path;
@@ -115,7 +110,7 @@ export default function Sidebar() {
               to={item.path}
               className={`mobile-nav-link ${isActive ? 'active-mobile-coral' : ''}`}
             >
-              <span className="mobile-nav-icon">{item.icon}</span>
+              <Icon name={item.icon} size={18} className="mobile-nav-icon" />
               <span className="mobile-nav-label">{item.label.split(' ')[0]}</span>
             </NavLink>
           );
@@ -124,10 +119,9 @@ export default function Sidebar() {
           type="button"
           className="mobile-nav-link"
           onClick={() => setShowProfileModal(true)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-          title="Customize Avatar, Name & Theme"
+          title="Profile"
         >
-          <span className="mobile-nav-icon">{user?.avatar || '👤'}</span>
+          <span className="mobile-nav-initials">{initials(user?.display_name)}</span>
           <span className="mobile-nav-label">Profile</span>
         </button>
       </nav>
