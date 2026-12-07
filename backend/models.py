@@ -212,4 +212,13 @@ class BudgetReallocation(Base):
     destination_category = relationship("Category", foreign_keys=[destination_category_id])
 
 
+class AppSetting(Base):
+    """Small key/value store for server-side configuration generated at runtime."""
+
+    __tablename__ = "app_settings"
+
+    key = Column(String, primary_key=True, index=True)
+    value = Column(Text, nullable=False)
+
+
 

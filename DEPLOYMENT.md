@@ -76,10 +76,10 @@ git push -u origin main
 | `ENVIRONMENT` | `production` | App mode flag |
 | `DATABASE_URL` | `sqlite:////app/data/spendwise.db` or `postgresql://...` | DB connection; use Postgres for durable cloud data |
 | `ALLOWED_ORIGINS` | `https://spendwise-5pde.onrender.com` | CORS allowlist (comma-separated for multiple origins) |
-| `SECRET_KEY` | generated secret | Signs session tokens. `render.yaml` generates one; set it yourself on other hosts. Changing it logs everyone out. |
+| `SECRET_KEY` | generated secret | Optional. Signs session tokens. If unset, a secret is generated once and stored in the database, so sessions survive restarts. Changing it logs everyone out. |
 | `SMS_WEBHOOK_SECRET` | generated secret | Required secret for `/api/expenses/webhook` when set |
 
-> **Authentication:** users register/log in with a username and password; the API returns a signed bearer token that the frontend sends as `Authorization: Bearer <token>`. Identity headers (`X-User-Id` / `X-Username`) are **not** accepted on normal API routes. Passwords are stored as salted PBKDF2-SHA256 hashes. Set `SECRET_KEY` in production so tokens stay valid across restarts.
+> **Authentication:** users register/log in with a username and password; the API returns a signed bearer token that the frontend sends as `Authorization: Bearer <token>`. Identity headers (`X-User-Id` / `X-Username`) are **not** accepted on normal API routes. Passwords are stored as salted PBKDF2-SHA256 hashes. If `SECRET_KEY` is not set, a random signing secret is created on first startup and persisted in the `app_settings` table, so tokens survive restarts without extra configuration.
 
 > **Legacy accounts:** profiles created before password auth have no password and cannot log in. Either register a new workspace, or set a password from the backend folder with `python set_password.py <username> <new_password>`.
 

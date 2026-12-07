@@ -1,11 +1,12 @@
 import os
+import secrets
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from database import engine, Base, run_migrations
 from routes import categories, expenses, dashboard, investments, buffer, auth, income, savings, analysis
-from security import using_default_secret
+from security import set_runtime_secret, using_default_secret
 import models
 
 # Create database tables and migrate missing columns
@@ -89,19 +90,35 @@ else:
 
 @app.on_event("startup")
 def seed_default_data():
-    """Seed default categories & buffer fund on first run"""
-    if using_default_secret():
-        if os.getenv("ENVIRONMENT", "").lower() == "production":
-            print(
-                "[SECURITY WARNING] SECRET_KEY is not set. Using a random per-process "
-                "key, so sessions end on restart. Set SECRET_KEY in the environment."
-            )
-        else:
-            print("[auth] Using development SECRET_KEY fallback (set SECRET_KEY for production).")
-
+    """Seed default data and load the persisted token-signing secret."""
     from database import SessionLocal
     db = SessionLocal()
     try:
+        if using_default_secret():
+            try:
+                setting = db.query(models.AppSetting).filter(
+                    models.AppSetting.key == "token_secret"
+                ).first()
+                if not setting:
+                    setting = models.AppSetting(
+                        key="token_secret",
+                        value=secrets.token_urlsafe(48),
+                    )
+                    db.add(setting)
+                    try:
+                        db.commit()
+                    except Exception:
+                        # Another worker created it first.
+                        db.rollback()
+                        setting = db.query(models.AppSetting).filter(
+                            models.AppSetting.key == "token_secret"
+                        ).first()
+                if setting and setting.value:
+                    set_runtime_secret(setting.value)
+                    print("[auth] SECRET_KEY is not set; using the token secret persisted in the database.")
+            except Exception as exc:
+                print(f"[SECURITY WARNING] Could not load or persist token secret: {exc}")
+
         count = db.query(models.Category).count()
         if count == 0:
             defaults = [

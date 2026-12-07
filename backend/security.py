@@ -23,12 +23,22 @@ _IS_PRODUCTION = os.getenv("ENVIRONMENT", "").lower() == "production"
 # per-process key keeps tokens unforgeable, at the cost of logging everyone out
 # when the process restarts.
 _EPHEMERAL_SECRET = secrets.token_urlsafe(48) if _IS_PRODUCTION else None
+_RUNTIME_SECRET: Optional[str] = None
+
+
+def set_runtime_secret(value: Optional[str]) -> None:
+    """Install a secret loaded at startup (for example from the database)."""
+    global _RUNTIME_SECRET
+    if value:
+        _RUNTIME_SECRET = value
 
 
 def _secret() -> bytes:
     configured = (os.getenv("SECRET_KEY") or os.getenv("JWT_SECRET") or "").strip()
     if configured:
         return configured.encode("utf-8")
+    if _RUNTIME_SECRET:
+        return _RUNTIME_SECRET.encode("utf-8")
     if _EPHEMERAL_SECRET:
         return _EPHEMERAL_SECRET.encode("utf-8")
     return _DEV_SECRET.encode("utf-8")
